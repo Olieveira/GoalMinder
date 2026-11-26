@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
     "format": "prettier --write .",
-    "test": "jest"
+    "test": "jest && GOALMINDER_TZ=dst jest"
   },
   "dependencies": {
     "@expo-google-fonts/roboto": "^0.2.2",
