@@ -1,0 +1,27 @@
+import { useCallback, useState } from 'react';
+
+import type { Message } from '../domain/messages';
+
+export type ShownMessage = Message & {
+  /** Acao do botao "Sim". Sem ela o modal mostra so "Fechar". */
+  yes?: () => unknown;
+  /** Fecha o modal depois de executar `yes`. */
+  closeOnEnd?: boolean;
+};
+
+/**
+ * Estado do ModalMessage de uma tela. Substitui os cinco estados que Metas e
+ * Habitos repetiam (titulo, texto, tipo, acao e visibilidade).
+ */
+export function useMessageModal() {
+  const [current, setCurrent] = useState<ShownMessage | null>(null);
+
+  const show = useCallback(
+    (message: Message, options: Pick<ShownMessage, 'yes' | 'closeOnEnd'> = {}) =>
+      setCurrent({ ...message, ...options }),
+    [],
+  );
+  const hide = useCallback(() => setCurrent(null), []);
+
+  return { current, show, hide };
+}
