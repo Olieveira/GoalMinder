@@ -54,4 +54,29 @@ export const MESSAGES = {
     message: 'Todos os hábitos foram excluídos com sucesso!',
     type: 'success',
   },
+  backupExported: {
+    title: 'SUCESSO',
+    message: 'Backup gerado! Guarde o arquivo em um lugar seguro.',
+    type: 'success',
+  },
+  backupImported: {
+    title: 'SUCESSO',
+    message: 'Backup importado com sucesso!',
+    type: 'success',
+  },
 } satisfies Record<string, Message>;
+
+/** Confirmacao antes de substituir os dados pelos do backup. */
+export function backupImportConfirmation(goals: number, habits: number): Message {
+  return {
+    title: 'CONFIRMAÇÃO',
+    message: `Importar ${goals} ${goals === 1 ? 'meta' : 'metas'} e ${habits} ${
+      habits === 1 ? 'hábito' : 'hábitos'
+    }? As metas e hábitos atuais serão substituídos.`,
+    type: 'warning',
+  };
+}
+
+export function failureMessage(message: string): Message {
+  return { title: 'OPS!', message, type: 'warning' };
+}

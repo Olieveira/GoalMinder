@@ -46,6 +46,7 @@ export default function RootLayout() {
         <Stack.Screen name="goal/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="habit/new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="habit/[id]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="backup" options={{ presentation: 'modal' }} />
       </Stack>
     </ThemeProvider>
   );

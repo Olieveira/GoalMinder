@@ -4,35 +4,23 @@ import { Feather } from '@expo/vector-icons';
 /**
  * Retorna um botão genérico com as informações passadas por parâmetro.
  *
- * @param {number} width Largura do botão.
- *
- * @param {number} height Largura do botão.
- *
- * @param {string} icon Nome do icone a ser exibido ao lado do texto. (Utilizado biblioteca Feather) {@link https://expo.github.io/vector-icons/}.
- *
- * @param {string} iconColor Cor do icone.
- *
- * @param {number} iconSize Tamanho do icone.
- *
- * @param {string} text Texto do botão.
- *
- * @param {string} backgroundColor Cor do botão.
- *
- * @param {string} txtColor Cor do texto do botão.
- *
- * @param {number} borderWidth Largura da borda do botão.
- *
- * @param {number} borderRadius Curvatura da borda.
- *
- * @param {string} borderColor Cor da borda.
- *
- * @param {number} fontSize Tamanho da fonte do texto do botão.
- *
- * @param {string} fontFamily Fonte do texto do botão.
- *
- * @param {function} handleFunction Function chamada ao pressionar botão.
- *
- * @param {string} display Display tag que define a visibilidade do elemento!
+ * @param {object} props
+ * @param {number} [props.width] Largura do botão.
+ * @param {number} [props.height] Altura do botão.
+ * @param {string | false} [props.icon] Nome do ícone (Feather) exibido ao lado do texto.
+ * @param {string} [props.iconColor] Cor do ícone.
+ * @param {number} [props.iconSize] Tamanho do ícone.
+ * @param {string} [props.text] Texto do botão.
+ * @param {string} [props.backgroundColor] Cor do botão.
+ * @param {string} [props.txtColor] Cor do texto do botão.
+ * @param {number} [props.borderWidth] Largura da borda do botão.
+ * @param {number} [props.borderRadius] Curvatura da borda.
+ * @param {string} [props.borderColor] Cor da borda.
+ * @param {number} [props.fontSize] Tamanho da fonte do texto do botão.
+ * @param {string} [props.fontFamily] Fonte do texto do botão.
+ * @param {(event?: unknown) => unknown} [props.handleFunction] Chamada ao pressionar o botão.
+ * @param {'flex' | 'none'} [props.display] Visibilidade do botão.
+ * @param {boolean} [props.borders] Sem uso (mantido pelas chamadas existentes).
  *
  * @returns {JSX.Element} Componente de função.
  *

@@ -87,14 +87,7 @@ export function createStore(repository: Repository) {
     }
   }
 
-  /** Troca tudo (importacao de backup). */
-  async function replace(data: StoredData): Promise<void> {
-    requireData();
-    const saved = await repository.save(data);
-    setState({ status: 'ready', data: saved, error: null });
-  }
-
-  return { subscribe, getState, load, update, replace };
+  return { subscribe, getState, load, update };
 }
 
 export const appStore = createStore(createRepository());

@@ -9,7 +9,11 @@ export type ShownMessage = Message & {
   yes?: () => unknown;
   /** Fecha o modal depois de executar `yes`. */
   closeOnEnd?: boolean;
+  /** Muda a cada mensagem; use como `key` para remontar o modal a cada exibicao. */
+  id: number;
 };
+
+let nextId = 0;
 
 /**
  * Estado do ModalMessage de uma tela. Substitui os cinco estados que Metas e
@@ -20,7 +24,7 @@ export function useMessageModal() {
 
   const show = useCallback(
     (message: Message, options: Pick<ShownMessage, 'yes' | 'closeOnEnd'> = {}) =>
-      setCurrent({ ...message, ...options }),
+      setCurrent({ ...message, ...options, id: ++nextId }),
     [],
   );
   const hide = useCallback(() => setCurrent(null), []);

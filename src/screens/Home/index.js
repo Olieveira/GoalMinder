@@ -60,6 +60,7 @@ import { useFocusNow } from '../../hooks/useFocusNow';
 import { useHabitActions } from '../../hooks/useHabitActions';
 import { formatDateBR } from '../../domain/dates';
 import { homeRepeatLabel } from '../../domain/labels';
+import BackupShortcut from '../../components/BackupShortcut';
 import { useState } from 'react';
 import { LayoutAnimation } from 'react-native';
 
@@ -525,6 +526,8 @@ export default function Home() {
           </DatesFrame>
         </ChecksBg>
       ) : null}
+
+      <BackupShortcut />
 
       <MainImage
         animation={'fadeInUpBig'}
