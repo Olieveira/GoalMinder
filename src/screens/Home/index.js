@@ -51,7 +51,7 @@ import {
 } from './styles';
 import { useEffect } from 'react';
 import THEME from '../../theme';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import bg from '../../assets/background.png';
 import { RFPercentage } from 'react-native-responsive-fontsize';
@@ -75,6 +75,7 @@ export default function Home() {
   const [pendingShowing, setPendingShowing] = useState([-1, -1]);
   // navegação entre telas
   const navigation = useNavigation();
+  const router = useRouter();
 
   // restaura os states quando é desfocada
   useEffect(() => {
@@ -138,11 +139,11 @@ export default function Home() {
 
   /** Realiza a navegação entre telas
    *
-   * @param {string} Screen - Tela destino.
+   * @param {string} href - Rota destino ('/goals' ou '/habits').
    *
    */
-  function go(Screen) {
-    navigation.navigate(Screen);
+  function go(href) {
+    router.navigate(href);
   }
 
   return (
@@ -167,7 +168,7 @@ export default function Home() {
 
           <CenterGroup>
             <CenterView animation={'fadeInDown'} delay={2300}>
-              <CenterHeader onPressOut={() => go('Goals')}>
+              <CenterHeader onPressOut={() => go('/goals')}>
                 <CenterTitle animation={'fadeInDown'} duration={1500} delay={2600}>
                   METAS
                 </CenterTitle>
@@ -200,7 +201,7 @@ export default function Home() {
               </CenterBody>
             </CenterView>
             <CenterView animation={'fadeInDown'} delay={2300}>
-              <CenterHeader onPressOut={() => go('Habits')}>
+              <CenterHeader onPressOut={() => go('/habits')}>
                 <CenterTitle animation={'fadeInDown'} duration={1500} delay={2600}>
                   HÁBITOS
                 </CenterTitle>

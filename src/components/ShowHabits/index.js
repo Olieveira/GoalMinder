@@ -24,7 +24,7 @@ import { formatCreatedAtLegacy } from '../../domain/dates';
 import { habitListHasRepeat, habitListRepeatLabel } from '../../domain/labels';
 import { RFPercentage } from 'react-native-responsive-fontsize';
 import { View } from 'react-native-animatable';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation } from 'expo-router';
 
 /**
  * Retorna componente para exibição do hábitos

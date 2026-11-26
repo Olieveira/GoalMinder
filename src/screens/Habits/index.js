@@ -33,6 +33,7 @@ import { RFPercentage } from 'react-native-responsive-fontsize';
 import ShowMore from '../../components/ShowMore';
 import GenericButton from '../../components/Buttons/Generic';
 import HabitsForm from '../../components/HabitsForm';
+import { useNavigation } from 'expo-router';
 import { useHabits } from '../../hooks/useAppData';
 import { useHabitActions } from '../../hooks/useHabitActions';
 import { useTaskOccurrences } from '../../hooks/useActivities';
@@ -44,7 +45,8 @@ import ShowHabits from '../../components/ShowHabits';
 import ModalMessage from '../../components/ModalMessage';
 import { LayoutAnimation } from 'react-native';
 
-export default function Habits({ navigation }) {
+export default function Habits() {
+  const navigation = useNavigation();
   // controla visibilidade do formulario de hábitos
   const [formDisplay, setFormDisplay] = useState(false);
   // hábitos cadastrados

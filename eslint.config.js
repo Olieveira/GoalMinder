@@ -13,7 +13,7 @@ module.exports = defineConfig([
     // Codigo legado em JS: os padroes de efeito apontados por estas regras sao
     // reescritos nas etapas 2 e 3. Ate la ficam como aviso; o codigo novo em TS
     // continua com as regras como erro.
-    files: ['App.js', 'src/**/*.js'],
+    files: ['src/**/*.js'],
     rules: {
       'react-hooks/set-state-in-effect': 'warn',
       'react-hooks/immutability': 'warn',

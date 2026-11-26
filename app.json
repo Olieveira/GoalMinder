@@ -27,7 +27,12 @@
           "resizeMode": "contain",
           "backgroundColor": "#00899c"
         }
-      ]
-    ]
+      ],
+      "expo-router"
+    ],
+    "scheme": "goalminder",
+    "experiments": {
+      "typedRoutes": true
+    }
   }
 }

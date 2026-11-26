@@ -24,6 +24,7 @@ import { Keyboard, View, Text } from 'react-native';
 import cloudsBg from '../../assets/cloudsBg.png';
 import CircleAdd from '../../components/Buttons/CircleAdd';
 import AddForm from '../../components/AddForm';
+import { useNavigation } from 'expo-router';
 import { useGoals } from '../../hooks/useAppData';
 import { formatCreatedAtLegacy } from '../../domain/dates';
 import { useGoalActions } from '../../hooks/useGoalActions';
@@ -38,7 +39,8 @@ import { LayoutAnimation } from 'react-native';
 /**
  * Tela de metas
  */
-export default function Goals({ navigation }) {
+export default function Goals() {
+  const navigation = useNavigation();
   // controla visibilidade do formulario de metas
   const [formDisplay, setFormDisplay] = useState(false);
   // metas cadastradas

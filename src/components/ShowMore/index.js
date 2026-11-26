@@ -4,7 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import THEME from '../../theme';
 import { LayoutAnimation } from 'react-native';
 import { TouchableOpacity } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation } from 'expo-router';
 import { useEffect } from 'react';
 
 /**
