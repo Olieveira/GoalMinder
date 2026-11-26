@@ -430,7 +430,7 @@ export default function HabitsForm({ hideForm, showMessage, id, handleDelete }) 
                             color={THEME.COLORS.BACKGROUND}
                         />
                         <DefaultView>
-                            <Label>CHECKLIST'S</Label>
+                            <Label>CHECKLIST&apos;S</Label>
                             <Feather
                                 style={{ position: 'absolute', right: -RFPercentage(3), top: -RFPercentage(1) }}
                                 name='info'

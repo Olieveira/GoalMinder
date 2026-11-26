@@ -325,7 +325,7 @@ export default function Home() {
                             </CenterHeader>
                             <CenterBody>
                                 <TextBody>
-                                    "Se você traçar metas absurdamente altas e falhar, seu fracasso será muito melhor que o sucesso de todos." - James Cameron
+                                    &quot;Se você traçar metas absurdamente altas e falhar, seu fracasso será muito melhor que o sucesso de todos.&quot; - James Cameron
                                 </TextBody>
                                 <RightBodyIconView>
                                     <MaterialIcons color={THEME.COLORS.ALERT800} size={RFPercentage(3.4)} name="add-task" />
@@ -352,7 +352,7 @@ export default function Home() {
                             </CenterHeader>
                             <CenterBody>
                                 <TextBody>
-                                    "Nós somos o que repetidamente fazemos. A excelência, então, não é um feito, mas um hábito." - Aristóteles
+                                    &quot;Nós somos o que repetidamente fazemos. A excelência, então, não é um feito, mas um hábito.&quot; - Aristóteles
                                 </TextBody>
                                 <RightBodyIconView>
                                     <MaterialIcons color={THEME.COLORS.ALERT800} size={RFPercentage(3.4)} name="menu-book" />
