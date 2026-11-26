@@ -30,7 +30,6 @@ export const Frame = styled.ScrollView`
     flex: 1;
     flex-direction: column;
     border: 1.5px solid ${THEME.COLORS.BACKGROUND};
-    border-top-color: ${THEME.COLORS.ALERT800}!important;
     border-radius: 10px;
     margin-top: ${RFPercentage(1)}px;
     max-height: ${RFPercentage(45)}px;

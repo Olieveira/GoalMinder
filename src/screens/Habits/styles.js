@@ -165,5 +165,4 @@ export const ImageView = styled(Animatable.View)`
     justify-content: center;
     align-items: center;
     position: absolute;
-    width: ${RFPercentage(10)}px!important;
 `

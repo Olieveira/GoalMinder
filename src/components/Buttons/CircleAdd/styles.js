@@ -2,7 +2,6 @@ import styled from "styled-components/native";
 import { RFPercentage } from "react-native-responsive-fontsize";
 
 export const AddButton = styled.TouchableOpacity`
-    background-color: transparent !important;
     flex-direction: row;
     justify-content: center;
     text-align: center;
