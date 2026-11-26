@@ -3,8 +3,7 @@ import Input from "../Input";
 import CircleAdd from '../Buttons/CircleAdd'
 import { useState, useEffect } from "react";
 import { Keyboard, KeyboardAvoidingView } from "react-native";
-import { v4 as uuidv4 } from 'uuid';
-import 'react-native-get-random-values';
+import { randomUUID } from 'expo-crypto';
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { RFPercentage } from "react-native-responsive-fontsize";
 import GenericButton from "../Buttons/Generic";
@@ -276,7 +275,7 @@ export default function HabitsForm({ hideForm, showMessage, id, handleDelete }) 
      */
     async function handleSubmit() {
 
-        const id = uuidv4(); // id gerado para o item aberto.
+        const id = randomUUID(); // id gerado para o item aberto.
 
         // pega a data atual e converte para "dd/mm/yyyy"
         const now = new Date();
