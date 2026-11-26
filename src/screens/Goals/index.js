@@ -24,7 +24,10 @@ import { Keyboard, View, Text } from 'react-native';
 import cloudsBg from '../../assets/cloudsBg.png';
 import CircleAdd from '../../components/Buttons/CircleAdd';
 import AddForm from '../../components/AddForm';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useGoals } from '../../hooks/useAppData';
+import { formatCreatedAtLegacy } from '../../domain/dates';
+import { useGoalActions } from '../../hooks/useGoalActions';
+import { useMessageModal } from '../../hooks/useMessageModal';
 import { Feather } from '@expo/vector-icons';
 import { RFPercentage } from 'react-native-responsive-fontsize';
 import THEME from '../../theme';
@@ -38,57 +41,29 @@ import { LayoutAnimation } from 'react-native';
 export default function Goals({ navigation }) {
   // controla visibilidade do formulario de metas
   const [formDisplay, setFormDisplay] = useState(false);
-  // quantidade de metas cadastradas
-  const [goals, setGoals] = useState([]);
+  // metas cadastradas
+  const goals = useGoals();
+  const goalActions = useGoalActions();
   // Armazena o id do item quando chama o form para edição.
   const [editId, setEditId] = useState('');
 
-  // Controla a visibilidade do componente de confirmação
-  const [showingConfirmation, setShowingConfirmation] = useState(false);
   // Componente de exibição de mensagens
-  const [messageConfirmation, setMessageConfirmation] = useState('');
-  const [modalType, setModalType] = useState('');
-  const [modalTitle, setModalTitle] = useState('');
-  const [modalYes, setModalYes] = useState();
+  const modal = useMessageModal();
+  const { hide: hideModal } = modal;
 
   // restaura os estados quando a tela é desfocada
   useEffect(() => {
     const reset = navigation.addListener('blur', () => {
       setFormDisplay(false);
-      setShowingConfirmation(false);
+      hideModal();
       setEditId('');
     });
 
     return reset;
-  }, [navigation]);
-
-  // Busca as informações e atribui ao state responsável pela renderização dos componentes ao iniciar a tela
-  useEffect(() => {
-    fetchData();
-  }, []);
+  }, [navigation, hideModal]);
 
   /**
-   * Retira o vínculo de todas as metas com todos os hábitos
-   */
-  async function unlink() {
-    const response = await AsyncStorage.getItem('@goalsmanagement:habits');
-    const data = response ? JSON.parse(response) : [];
-
-    const filtered = data.map((item) => {
-      return {
-        checklists: item.checklists,
-        createdAt: item.createdAt,
-        habit: item.habit,
-        id: item.id,
-        linked: [],
-      };
-    });
-
-    await AsyncStorage.setItem('@goalsmanagement:habits', JSON.stringify(filtered));
-  }
-
-  /**
-   * Exclui todos os cadastros.
+   * Exclui todas as metas e desvincula os hábitos.
    */
   async function deleteAll() {
     // animação
@@ -99,13 +74,9 @@ export default function Goals({ navigation }) {
       },
     });
 
-    await AsyncStorage.removeItem('@goalsmanagement:goals');
+    await goalActions.removeAll();
 
-    await unlink(); // desvincula as metas
-
-    setGoals([]); // zera o state responsável pela renderização
-
-    setShowingConfirmation(false); // esconde a mensagem de confirmação de exclusão
+    modal.hide(); // esconde a mensagem de confirmação de exclusão
 
     setTimeout(
       () => showInfo('SUCESSO', 'Todas as metas foram excluídas com sucesso!', 'success'),
@@ -114,50 +85,15 @@ export default function Goals({ navigation }) {
   }
 
   /**
-   * Altera a exibição da mensagem de confirmação
-   */
-  function displayConfirmation() {
-    setShowingConfirmation(!showingConfirmation);
-  }
-
-  /**
    * Exibe uma mensagem no centro da tela.
    *
-   * @param {string} message Título da mensagem.
-   * @param {string} description Mensagem central.
+   * @param {string} title Título da mensagem.
+   * @param {string} message Mensagem central.
    * @param {string} type Tipo da mensagem: "info" | "success" | "warning."
    * @param {function} yes Função executada ao confirmar a mensagem.
    */
-  async function showInfo(title, message, type, yes) {
-    setModalTitle(title);
-
-    setMessageConfirmation(message);
-
-    setModalType(type);
-
-    setModalYes(() => yes);
-
-    displayConfirmation();
-  }
-
-  /**
-   * Realiza consulta dos dados cadastrados e atribui no state vinculado a renderização dos componentes.
-   */
-  async function fetchData() {
-    try {
-      // animação
-      LayoutAnimation.configureNext({
-        duration: 300,
-        update: {
-          type: LayoutAnimation.Types.easeInEaseOut,
-        },
-      });
-
-      const response = await AsyncStorage.getItem('@goalsmanagement:goals');
-      response == null ? null : setGoals(JSON.parse(response));
-    } catch (err) {
-      console.log('Erro ao buscar metas cadastradas: ', err);
-    }
+  function showInfo(title, message, type, yes) {
+    modal.show({ title, message, type }, { yes });
   }
 
   /**
@@ -165,11 +101,18 @@ export default function Goals({ navigation }) {
    *
    * @param {string} id - Id do item passado ao clicar no botão de editar.
    */
-  async function handleShowForm(id) {
+  function handleShowForm(id) {
+    // animação
+    LayoutAnimation.configureNext({
+      duration: 300,
+      update: {
+        type: LayoutAnimation.Types.easeInEaseOut,
+      },
+    });
+
     id != undefined ? setEditId(id) : null; // atribui o ID ao state caso tenha sido informado
 
     setFormDisplay(!formDisplay); // altera a visibilidade do formulário
-    await fetchData();
   }
 
   /**
@@ -202,7 +145,7 @@ export default function Goals({ navigation }) {
                     size={25}
                     color={THEME.COLORS.BACKGROUND}
                   />
-                  <HeaderIndicatorTitle>{item.goal.toUpperCase()}</HeaderIndicatorTitle>
+                  <HeaderIndicatorTitle>{item.title.toUpperCase()}</HeaderIndicatorTitle>
                   <EditButton onPress={() => handleShowForm(item.id)}>
                     <Feather
                       style={{
@@ -225,7 +168,7 @@ export default function Goals({ navigation }) {
                       size={RFPercentage(3.5)}
                       color={THEME.COLORS.BACKGROUND}
                     />
-                    <DataText>{item.createdAt}</DataText>
+                    <DataText>{formatCreatedAtLegacy(item.createdAt)}</DataText>
                   </GoalView>
                   <GoalView>
                     <Feather
@@ -234,7 +177,7 @@ export default function Goals({ navigation }) {
                       size={RFPercentage(3.5)}
                       color={THEME.COLORS.BACKGROUND}
                     />
-                    <DataText>{item.time}</DataText>
+                    <DataText>{item.deadline}</DataText>
                   </GoalView>
                 </GoalHorizontalView>
                 <GoalView>
@@ -347,19 +290,20 @@ export default function Goals({ navigation }) {
 
         {formDisplay && (
           <AddForm
-            id={editId}
+            // o botao + passa o evento do toque: so texto conta como edicao
+            id={typeof editId === 'string' ? editId : undefined}
             hideForm={handleShowForm}
             showMessage={(title, message, type, yes) => showInfo(title, message, type, yes)}
           />
         )}
       </CenterAdvice>
-      {showingConfirmation && (
+      {modal.current && (
         <ModalMessage
-          hide={displayConfirmation}
-          yes={modalYes}
-          title={modalTitle}
-          message={messageConfirmation}
-          type={modalType}
+          hide={modal.hide}
+          yes={modal.current.yes}
+          title={modal.current.title}
+          message={modal.current.message}
+          type={modal.current.type}
           closeOnEnd={false}
         />
       )}
