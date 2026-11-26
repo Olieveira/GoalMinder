@@ -2,7 +2,7 @@ import styled from "styled-components/native";
 import { RFPercentage } from "react-native-responsive-fontsize";
 import THEME from "../../theme";
 import * as Animatable from 'react-native-animatable'
-import { ScrollView } from 'react-native-gesture-handler'
+import { ScrollView } from 'react-native'
 
 export const HeaderView = styled.View`
     flex-direction: row;
