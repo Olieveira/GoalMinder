@@ -32,12 +32,11 @@ import THEME from '../../theme';
 import { RFPercentage } from 'react-native-responsive-fontsize';
 import ShowMore from '../../components/ShowMore';
 import GenericButton from '../../components/Buttons/Generic';
-import HabitsForm from '../../components/HabitsForm';
-import { useNavigation } from 'expo-router';
+import { useNavigation, useRouter } from 'expo-router';
 import { useHabits } from '../../hooks/useAppData';
 import { useHabitActions } from '../../hooks/useHabitActions';
 import { useTaskOccurrences } from '../../hooks/useActivities';
-import { useMessageModal } from '../../hooks/useMessageModal';
+import { useFlashMessage, useMessageModal } from '../../hooks/useMessageModal';
 import { formatDateBR } from '../../domain/dates';
 import { marksDirectly } from '../../domain/marking';
 import { MESSAGES } from '../../domain/messages';
@@ -47,14 +46,12 @@ import { LayoutAnimation } from 'react-native';
 
 export default function Habits() {
   const navigation = useNavigation();
-  // controla visibilidade do formulario de hábitos
-  const [formDisplay, setFormDisplay] = useState(false);
   // hábitos cadastrados
   const habits = useHabits();
   const habitActions = useHabitActions();
 
-  // ID de um item passado para edição
-  const [editId, setEditId] = useState(undefined);
+  // o formulario abre como rota modal
+  const router = useRouter();
 
   // Tarefa cuja lista de datas está aberta ({ habitId, taskId, now }) ou null
   const [checkDialog, setCheckDialog] = useState(null);
@@ -66,13 +63,14 @@ export default function Habits() {
 
   // Componente de exibição de mensagens
   const modal = useMessageModal();
-  const { hide: hideModal } = modal;
+  const { hide: hideModal, show: showModal } = modal;
+
+  // mensagem deixada pelo formulario ao fechar (sucesso, exclusão)
+  useFlashMessage(showModal);
 
   // restaura os estados quando a tela é desfocada
   useEffect(() => {
     const reset = navigation.addListener('blur', () => {
-      setFormDisplay(false);
-      setEditId(undefined);
       hideModal();
     });
 
@@ -139,14 +137,14 @@ export default function Habits() {
   }
 
   /**
-   * Muda o display do formulario
+   * Abre o formulário de hábitos: edição quando recebe o id, cadastro quando não.
+   *
+   * @param {string} [toEditId] Id do hábito a editar.
    */
   function changeDisplayForm(toEditId) {
-    animate();
-
-    toEditId != undefined ? setEditId(toEditId) : null; // atribui o id ao state se foi informado
-
-    setFormDisplay(!formDisplay);
+    // os botoes passam o evento do toque: so texto conta como edicao
+    if (typeof toEditId === 'string') router.push(`/habit/${toEditId}`);
+    else router.push('/habit/new');
   }
 
   /**
@@ -232,7 +230,7 @@ export default function Habits() {
         </FooterLicenseView>
       </ImageView>
 
-      {!formDisplay && habits.length <= 0 && (
+      {habits.length <= 0 && (
         <CenterView animation={'fadeIn'} duration={1000} delay={800}>
           <HeaderView>
             <DefaultView>
@@ -325,7 +323,7 @@ export default function Habits() {
           </HabitsView>
         </CenterView>
       )}
-      {!formDisplay && habits.length > 0 && (
+      {habits.length > 0 && (
         <CenterView animation={'fadeIn'} duration={1000}>
           <HeaderView>
             <DefaultView>
@@ -439,18 +437,6 @@ export default function Habits() {
             </ChecksDataBody>
           </ChecksDataContainer>
         </AlphaBg>
-      )}
-
-      {formDisplay && (
-        <HabitsForm
-          // os botoes passam o evento do toque: so texto conta como edicao
-          id={typeof editId === 'string' ? editId : undefined}
-          hideForm={changeDisplayForm}
-          showMessage={(title, msg, type, yes, closeOnEnd) =>
-            showInfo(title, msg, type, yes, closeOnEnd)
-          }
-          handleDelete={(id) => deleteItem(id)}
-        />
       )}
 
       {modal.current && (

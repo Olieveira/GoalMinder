@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import {
   Bg,
   Clouds,
@@ -23,12 +23,11 @@ import {
 import { Keyboard, View, Text } from 'react-native';
 import cloudsBg from '../../assets/cloudsBg.png';
 import CircleAdd from '../../components/Buttons/CircleAdd';
-import AddForm from '../../components/AddForm';
-import { useNavigation } from 'expo-router';
+import { useNavigation, useRouter } from 'expo-router';
 import { useGoals } from '../../hooks/useAppData';
 import { formatCreatedAtLegacy } from '../../domain/dates';
 import { useGoalActions } from '../../hooks/useGoalActions';
-import { useMessageModal } from '../../hooks/useMessageModal';
+import { useFlashMessage, useMessageModal } from '../../hooks/useMessageModal';
 import { Feather } from '@expo/vector-icons';
 import { RFPercentage } from 'react-native-responsive-fontsize';
 import THEME from '../../theme';
@@ -41,24 +40,23 @@ import { LayoutAnimation } from 'react-native';
  */
 export default function Goals() {
   const navigation = useNavigation();
-  // controla visibilidade do formulario de metas
-  const [formDisplay, setFormDisplay] = useState(false);
   // metas cadastradas
   const goals = useGoals();
   const goalActions = useGoalActions();
-  // Armazena o id do item quando chama o form para edição.
-  const [editId, setEditId] = useState('');
+  // o formulario abre como rota modal
+  const router = useRouter();
 
   // Componente de exibição de mensagens
   const modal = useMessageModal();
-  const { hide: hideModal } = modal;
+  const { hide: hideModal, show: showModal } = modal;
+
+  // mensagem deixada pelo formulario ao fechar (sucesso, exclusão)
+  useFlashMessage(showModal);
 
   // restaura os estados quando a tela é desfocada
   useEffect(() => {
     const reset = navigation.addListener('blur', () => {
-      setFormDisplay(false);
       hideModal();
-      setEditId('');
     });
 
     return reset;
@@ -99,22 +97,14 @@ export default function Goals() {
   }
 
   /**
-   * Controla visibilidade do formulário de adição/edição de metas.
+   * Abre o formulário de metas: edição quando recebe o id, cadastro quando não.
    *
-   * @param {string} id - Id do item passado ao clicar no botão de editar.
+   * @param {string} [id] - Id do item passado ao clicar no botão de editar.
    */
   function handleShowForm(id) {
-    // animação
-    LayoutAnimation.configureNext({
-      duration: 300,
-      update: {
-        type: LayoutAnimation.Types.easeInEaseOut,
-      },
-    });
-
-    id != undefined ? setEditId(id) : null; // atribui o ID ao state caso tenha sido informado
-
-    setFormDisplay(!formDisplay); // altera a visibilidade do formulário
+    // o botao + passa o evento do toque: so texto conta como edicao
+    if (typeof id === 'string') router.push(`/goal/${id}`);
+    else router.push('/goal/new');
   }
 
   /**
@@ -124,7 +114,7 @@ export default function Goals() {
    */
   function currentUserView() {
     // se tiver alguma meta cadastrada e o formulário não estiver sendo exibido
-    if (goals.length > 0 && formDisplay == false) {
+    if (goals.length > 0) {
       return (
         <View>
           <GoalHeaderView>
@@ -203,33 +193,29 @@ export default function Goals() {
         </View>
       );
     } else {
-      // Se não haver nenhuma meta cadastrada e o formulário não estiver sendo exibido
-      if (!formDisplay) {
-        return (
-          <View>
-            <GoalHeaderView>
-              <Feather name="target" size={RFPercentage(4)} color={THEME.COLORS.PRIMARY800} />
-              <TitleAdvice>METAS</TitleAdvice>
-            </GoalHeaderView>
-            <NoneView>
-              <Feather
-                name="info"
-                size={RFPercentage(5)}
-                color={THEME.COLORS.PRIMARY900}
-                style={{ marginBottom: RFPercentage(1) }}
-              />
-              <NoneText animation={'fadeInDown'} delay={300}>
-                Nenhum registro encontrado!
-              </NoneText>
-              <NoneDescription animation={'fadeInRight'} delay={1000}>
-                Dê vida aos seus sonhos estabelecendo metas realistas e mensuráveis!
-              </NoneDescription>
-            </NoneView>
-          </View>
-        );
-      } else {
-        return <></>;
-      }
+      // Se não haver nenhuma meta cadastrada
+      return (
+        <View>
+          <GoalHeaderView>
+            <Feather name="target" size={RFPercentage(4)} color={THEME.COLORS.PRIMARY800} />
+            <TitleAdvice>METAS</TitleAdvice>
+          </GoalHeaderView>
+          <NoneView>
+            <Feather
+              name="info"
+              size={RFPercentage(5)}
+              color={THEME.COLORS.PRIMARY900}
+              style={{ marginBottom: RFPercentage(1) }}
+            />
+            <NoneText animation={'fadeInDown'} delay={300}>
+              Nenhum registro encontrado!
+            </NoneText>
+            <NoneDescription animation={'fadeInRight'} delay={1000}>
+              Dê vida aos seus sonhos estabelecendo metas realistas e mensuráveis!
+            </NoneDescription>
+          </NoneView>
+        </View>
+      );
     }
   }
 
@@ -248,23 +234,21 @@ export default function Goals() {
       <CenterAdvice animation={'fadeIn'} duration={1000} delay={300}>
         <GoalsScrollView>{currentUserView()}</GoalsScrollView>
 
-        {!formDisplay && (
-          <ViewAnimated
-            animation={'tada'}
-            iterationCount="infinite"
-            duration={1000}
-            iterationDelay={800}
-          >
-            <CircleAdd AddFunction={handleShowForm} />
-          </ViewAnimated>
-        )}
+        <ViewAnimated
+          animation={'tada'}
+          iterationCount="infinite"
+          duration={1000}
+          iterationDelay={800}
+        >
+          <CircleAdd AddFunction={handleShowForm} />
+        </ViewAnimated>
 
-        {!formDisplay && goals.length > 0 && (
+        {goals.length > 0 && (
           <GoalView
             animation={'fadeIn'}
             delay={250}
             style={{
-              display: formDisplay || goals.length <= 0 ? 'none' : 'flex',
+              display: goals.length <= 0 ? 'none' : 'flex',
               marginTop: RFPercentage(0.2),
             }}
           >
@@ -288,15 +272,6 @@ export default function Goals() {
               borderRadius={5}
             />
           </GoalView>
-        )}
-
-        {formDisplay && (
-          <AddForm
-            // o botao + passa o evento do toque: so texto conta como edicao
-            id={typeof editId === 'string' ? editId : undefined}
-            hideForm={handleShowForm}
-            showMessage={(title, message, type, yes) => showInfo(title, message, type, yes)}
-          />
         )}
       </CenterAdvice>
       {modal.current && (

@@ -16,19 +16,14 @@ import { useEffect } from 'react';
 /**
  * Retorna um componente que exibe mensagens com opções.
  *
- * @param {function} hide Function que define a visibilidade do componente.
- *
- * @param {function} yes Function chamada ao pressionar botão de confirmação.
- *
- * @param {function} no Function chamada ao pressionar botão de negação.
- *
- * @param {string} title Título do componente.
- *
- * @param {string} message Texto do componente.
- *
- * @param {string} type Tipo da exibição da mensagem. ["info", "warning", "success"]
- *
- * @param {boolean} closeOnEnd Boolean que define se o modal fecha ao executar a função.
+ * @param {object} props
+ * @param {() => void} props.hide Esconde o componente.
+ * @param {() => unknown} [props.yes] Chamada ao pressionar o botão de confirmação.
+ * @param {() => unknown} [props.no] Chamada ao pressionar o botão de negação.
+ * @param {string} props.title Título do componente.
+ * @param {string} props.message Texto do componente.
+ * @param {string} props.type Tipo da exibição da mensagem. ["info", "warning", "success"]
+ * @param {boolean} [props.closeOnEnd] Define se o modal fecha ao executar `yes`.
  *
  * @returns {JSX.Element}
  */

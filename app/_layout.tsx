@@ -41,6 +41,11 @@ export default function RootLayout() {
     <ThemeProvider theme={THEME}>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
+        {/* Formularios abrem como modal por cima das abas. */}
+        <Stack.Screen name="goal/new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="goal/[id]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="habit/new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="habit/[id]" options={{ presentation: 'modal' }} />
       </Stack>
     </ThemeProvider>
   );

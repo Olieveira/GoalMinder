@@ -27,14 +27,14 @@ import { LayoutAnimation } from 'react-native';
 import { View } from 'react-native-animatable';
 
 /**
+ * Formulário de cadastro e edição de hábito.
  *
- * @param {function} hideForm Function que destrói ou torna o form invisível.
- *
- * @param {function} showMessage Function que exibe mensagens na tela do componente pai.
- *
- * @param {string} [id] ID do hábito (quando chamado para edição). Sem ID, cadastra.
- *
- * @param {function} handleDelete Function chamada para excluir o hábito aberto.
+ * @param {object} props
+ * @param {() => void} props.hideForm Fecha o formulário.
+ * @param {(title: string, message: string, type: import('../../domain/messages').MessageType, yes?: () => unknown, closeOnEnd?: boolean) => void} props.showMessage
+ *   Exibe mensagens.
+ * @param {string} [props.id] ID do hábito (quando chamado para edição). Sem ID, cadastra.
+ * @param {(id: string) => void} props.handleDelete Exclui o hábito aberto.
  */
 export default function HabitsForm({ hideForm, showMessage, id, handleDelete }) {
   const form = useHabitForm(id);

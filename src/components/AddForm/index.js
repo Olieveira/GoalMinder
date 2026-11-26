@@ -11,12 +11,13 @@ import THEME from '../../theme';
 import { LayoutAnimation } from 'react-native';
 
 /**
+ * Formulário de cadastro e edição de meta.
  *
- * @param {function} hideForm Function que destrói ou torna invisível o form.
- *
- * @param {function} showMessage Function que exibe mensagens na tela do componente pai.
- *
- * @param {string} [id] ID da meta (quando chamado para edição). Sem ID, cadastra.
+ * @param {object} props
+ * @param {() => void} props.hideForm Fecha o formulário.
+ * @param {(title: string, message: string, type: import('../../domain/messages').MessageType, yes?: () => unknown) => void} props.showMessage
+ *   Exibe mensagens.
+ * @param {string} [props.id] ID da meta (quando chamado para edição). Sem ID, cadastra.
  */
 export default function AddForm({ hideForm, showMessage, id }) {
   const form = useGoalForm(id);

@@ -1,6 +1,8 @@
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import type { Message } from '../domain/messages';
+import { takeFlashMessage } from '../state/flash';
 
 export type ShownMessage = Message & {
   /** Acao do botao "Sim". Sem ela o modal mostra so "Fechar". */
@@ -24,4 +26,17 @@ export function useMessageModal() {
   const hide = useCallback(() => setCurrent(null), []);
 
   return { current, show, hide };
+}
+
+/**
+ * Mostra, ao ganhar foco, a mensagem deixada por uma rota que acabou de fechar
+ * (ver `flashMessage`).
+ */
+export function useFlashMessage(show: (message: Message) => void) {
+  useFocusEffect(
+    useCallback(() => {
+      const message = takeFlashMessage();
+      if (message) show(message);
+    }, [show]),
+  );
 }
