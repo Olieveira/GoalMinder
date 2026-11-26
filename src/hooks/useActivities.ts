@@ -12,11 +12,15 @@ export function useActivities(now: Date) {
 }
 
 /** Datas de uma tarefa com a indicacao de marcadas (lista de datas da aba Habitos). */
-export function useTaskOccurrences(habitId: string | null, taskId: string | null, now: Date) {
+export function useTaskOccurrences(
+  habitId: string | null,
+  taskId: string | null,
+  now: Date | null,
+) {
   const habits = useHabits();
   return useMemo(() => {
     const task = habits.find((h) => h.id === habitId)?.tasks.find((t) => t.id === taskId);
-    if (!task) return null;
+    if (!task || !now) return null;
     return { title: task.title, items: occurrencesWithStatus(task, now) };
   }, [habits, habitId, taskId, now]);
 }
