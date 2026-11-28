@@ -295,7 +295,7 @@ describe('formulario de habito', () => {
       ok: false,
       message: {
         title: 'OPS!',
-        message: 'Preencha os campos para editar uma meta!',
+        message: 'Preencha os campos para editar um hábito!',
         type: 'warning',
       },
     });

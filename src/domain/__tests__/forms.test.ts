@@ -213,9 +213,23 @@ describe('textos de repeticao', () => {
 });
 
 describe('mensagens', () => {
-  it('registra os textos atuais, inclusive "meta" no formulario de habito', () => {
-    expect(MESSAGES.habitCreateInvalid.message).toBe('Preencha os campos para cadastrar uma meta!');
-    expect(MESSAGES.habitEditInvalid.message).toBe('Preencha os campos para editar uma meta!');
-    expect(MESSAGES.goalDeleted.type).toBe('confirmation');
+  it('formulario de habito fala em habito', () => {
+    expect(MESSAGES.habitCreateInvalid.message).toBe(
+      'Preencha os campos para cadastrar um hábito!',
+    );
+    expect(MESSAGES.habitEditInvalid.message).toBe('Preencha os campos para editar um hábito!');
+    expect(MESSAGES.habitDeleteConfirmation.message).toBe(
+      'Tem certeza que deseja excluir esse hábito?',
+    );
+    for (const message of [MESSAGES.habitCreateInvalid, MESSAGES.habitEditInvalid]) {
+      expect(message.message).not.toMatch(/meta/i);
+    }
+  });
+
+  it('toda mensagem tem um tipo que o modal conhece', () => {
+    for (const message of Object.values(MESSAGES)) {
+      expect(['info', 'warning', 'success']).toContain(message.type);
+    }
+    expect(MESSAGES.goalDeleted.type).toBe('success');
   });
 });
