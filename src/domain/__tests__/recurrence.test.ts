@@ -1,11 +1,5 @@
 import type { Habit, Task } from '../../data/schema';
-import {
-  computeActivities,
-  diffDays,
-  intervalDays,
-  occurrences,
-  occurrencesWithStatus,
-} from '../recurrence';
+import { computeActivities, intervalDays, occurrences, occurrencesWithStatus } from '../recurrence';
 
 function task(overrides: Partial<Task>): Task {
   return {
@@ -21,20 +15,13 @@ function task(overrides: Partial<Task>): Task {
 
 const NOW = new Date(2026, 10, 26, 15, 45);
 
-describe('intervalo e diferenca', () => {
+describe('intervalo', () => {
   it('usa 30 dias fixos para mensal e zero para unica', () => {
     expect(intervalDays('daily')).toBe(1);
     expect(intervalDays('weekly')).toBe(7);
     expect(intervalDays('monthly')).toBe(30);
     expect(intervalDays('none')).toBe(0);
     expect(intervalDays('off')).toBe(0);
-  });
-
-  it('ignora o sinal da diferenca (Math.abs)', () => {
-    const a = new Date(2026, 0, 1);
-    const b = new Date(2026, 0, 11);
-    expect(diffDays(a, b)).toBe(10);
-    expect(diffDays(b, a)).toBe(10);
   });
 });
 

@@ -1,4 +1,6 @@
 import {
+  addDays,
+  daysBetween,
   formatCreatedAtLegacy,
   formatDateBR,
   isoToLocalDate,
@@ -28,6 +30,16 @@ describe('datas', () => {
     expect([date.getFullYear(), date.getMonth(), date.getDate(), date.getHours()]).toEqual([
       2026, 0, 5, 0,
     ]);
+  });
+
+  it('soma dias e conta a diferenca por calendario', () => {
+    expect(addDays('2026-02-27', 2)).toBe('2026-03-01');
+    expect(addDays('2028-02-28', 1)).toBe('2028-02-29');
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
+    expect(daysBetween('2026-01-01', '2026-01-11')).toBe(10);
+    expect(daysBetween('2026-01-11', '2026-01-01')).toBe(-10);
+    expect(daysBetween('2025-01-01', '2026-01-01')).toBe(365);
   });
 
   it('formata datas das atividades com zero a esquerda', () => {

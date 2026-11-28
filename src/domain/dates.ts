@@ -42,6 +42,32 @@ function splitIso(date: IsoDate): [number, number, number] {
   return [year, month, day];
 }
 
+/**
+ * Aritmetica de calendario: as contas sao feitas em UTC, onde todo dia tem 24h,
+ * entao o horario de verao do fuso local nao repete nem pula datas.
+ */
+function isoToUtcMs(date: IsoDate): number {
+  const [year, month, day] = splitIso(date);
+  return Date.UTC(year, month - 1, day);
+}
+
+function utcMsToIso(ms: number): IsoDate {
+  const date = new Date(ms);
+  return isoFromParts(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Soma (ou subtrai) dias de calendario. */
+export function addDays(date: IsoDate, days: number): IsoDate {
+  return utcMsToIso(isoToUtcMs(date) + days * DAY_MS);
+}
+
+/** Dias de calendario de `from` ate `to` (negativo se `to` vier antes). */
+export function daysBetween(from: IsoDate, to: IsoDate): number {
+  return Math.round((isoToUtcMs(to) - isoToUtcMs(from)) / DAY_MS);
+}
+
 /** Meia-noite local da data. */
 export function isoToLocalDate(date: IsoDate): Date {
   const [year, month, day] = splitIso(date);

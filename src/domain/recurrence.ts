@@ -1,13 +1,11 @@
 import type { Habit, IsoDate, Repeat, Task } from '../data/schema';
-import { isoToLocalDate, toIsoDate } from './dates';
+import { addDays, daysBetween, toIsoDate } from './dates';
 
 /**
  * Regras de recorrencia como o app antigo calcula hoje, inclusive o que esta
  * errado (os testes registram cada caso). Nao "conserte" aqui sem mudar o teste
  * junto: as correcoes ficam para a etapa de regras.
  */
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Intervalo em dias. Mensal e 30 dias fixos; `none` e `off` sao zero (tarefa unica). */
 export function intervalDays(repeat: Repeat): number {
@@ -23,35 +21,21 @@ export function intervalDays(repeat: Repeat): number {
   }
 }
 
-/** Meia-noite local de hoje, como `now.setHours(0, 0, 0, 0)` no codigo antigo. */
-function startOfDay(now: Date): Date {
-  const today = new Date(now.getTime());
-  today.setHours(0, 0, 0, 0);
-  return today;
-}
-
 /**
- * Diferenca em dias entre duas datas, arredondada. Usa `Math.abs`: uma data de
- * criacao no futuro conta como se fosse no passado.
- */
-export function diffDays(a: Date, b: Date): number {
-  return Math.round(Math.abs(a.getTime() - b.getTime()) / DAY_MS);
-}
-
-/**
- * Datas em que a tarefa deveria ter sido feita ate hoje.
+ * Datas em que a tarefa deveria ter sido feita ate hoje, contadas em dias de
+ * calendario a partir da criacao (sem efeito de horario de verao).
  *
- * Soma o intervalo em milissegundos (24h por dia) a partir da meia-noite da
- * criacao. Em fuso com horario de verao isso repete ou desloca datas.
+ * Usa o valor absoluto da diferenca: uma data de criacao no futuro conta como
+ * se fosse no passado.
  */
 export function occurrences(task: Pick<Task, 'createdAt' | 'repeat'>, now: Date): IsoDate[] {
   const interval = intervalDays(task.repeat);
-  const created = isoToLocalDate(task.createdAt);
-  const count = interval !== 0 ? Math.floor(diffDays(created, startOfDay(now)) / interval) + 1 : 1;
+  const span = Math.abs(daysBetween(task.createdAt, toIsoDate(now)));
+  const count = interval !== 0 ? Math.floor(span / interval) + 1 : 1;
 
   const dates: IsoDate[] = [];
   for (let j = 0; j < count; j++) {
-    dates.push(toIsoDate(new Date(created.getTime() + interval * j * DAY_MS)));
+    dates.push(addDays(task.createdAt, interval * j));
   }
   return dates;
 }
@@ -110,7 +94,7 @@ function pushDate(groups: ActivityGroup[], habit: Habit, task: Task, index: numb
 
 /** Atividades atrasadas e pendentes da Home, agrupadas por habito e por tarefa. */
 export function computeActivities(habits: Habit[], now: Date): Activities {
-  const today = toIsoDate(startOfDay(now));
+  const today = toIsoDate(now);
   const late: ActivityGroup[] = [];
   const pending: ActivityGroup[] = [];
 
