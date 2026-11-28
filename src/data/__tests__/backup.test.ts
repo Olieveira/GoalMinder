@@ -29,7 +29,7 @@ const data: AppData = {
         {
           id: 'h1:0',
           title: 'Ler',
-          repeat: 'off',
+          repeat: 'once',
           done: true,
           history: ['2026-11-05', '2026-11-05'],
           createdAt: '2026-11-05',
@@ -49,7 +49,7 @@ describe('backup', () => {
     expect(JSON.parse(serializeBackup(createBackup(data, NOW)))).toMatchObject({
       app: 'GoalMinder',
       kind: 'goalminder-backup',
-      schemaVersion: 1,
+      schemaVersion: 2,
       exportedAt: NOW.toISOString(),
     });
     expect(backupFileName(NOW)).toBe('goalminder-backup-2026-11-26.json');
@@ -65,8 +65,36 @@ describe('backup', () => {
   });
 
   it('recusa backup de versao mais nova', () => {
-    const file = { ...createBackup(data, NOW), schemaVersion: 2 };
+    const file = { ...createBackup(data, NOW), schemaVersion: 3 };
     expect(() => parseBackup(JSON.stringify(file))).toThrow('versão mais nova');
+  });
+
+  it('importa backup v1 convertendo para o v2', () => {
+    const v1 = {
+      app: 'GoalMinder',
+      kind: 'goalminder-backup',
+      schemaVersion: 1,
+      exportedAt: NOW.toISOString(),
+      goals: data.goals,
+      habits: [
+        {
+          ...data.habits[0],
+          tasks: [
+            { ...data.habits[0].tasks[0], repeat: 'off' },
+            { ...data.habits[0].tasks[0], id: 'h1:1', repeat: 'none' },
+            { ...data.habits[0].tasks[0], id: 'h1:2', repeat: 'daily' },
+          ],
+        },
+      ],
+    };
+    const imported = parseBackup(JSON.stringify(v1));
+    expect(imported.goals).toEqual(data.goals);
+    expect(imported.habits[0].tasks.map((t) => t.repeat)).toEqual(['once', 'once', 'daily']);
+  });
+
+  it('recusa backup v1 com dados invalidos', () => {
+    const v1 = { ...createBackup(data, NOW), schemaVersion: 1 };
+    expect(() => parseBackup(JSON.stringify(v1))).toThrow('dados inválidos');
   });
 
   it('recusa backup com dados invalidos sem aplicar nada', () => {

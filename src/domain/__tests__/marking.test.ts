@@ -51,9 +51,8 @@ describe('marcacao pela aba Habitos', () => {
     });
   });
 
-  it('so a repeticao desligada marca direto; "Nenhum" abre a lista de datas', () => {
-    expect(marksDirectly('off')).toBe(true);
-    expect(marksDirectly('none')).toBe(false);
+  it('tarefa unica marca direto; as que repetem abrem a lista de datas', () => {
+    expect(marksDirectly('once')).toBe(true);
     expect(marksDirectly('daily')).toBe(false);
   });
 });

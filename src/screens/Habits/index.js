@@ -90,8 +90,8 @@ export default function Habits() {
   }
 
   /**
-   * Marca a tarefa: sem repetição marca direto na data de criação; com repetição
-   * (inclusive "Nenhum") abre a lista de datas.
+   * Marca a tarefa: tarefa única marca direto na data de criação; com repetição
+   * abre a lista de datas.
    *
    * @param {object} habito Hábito da tarefa.
    * @param {number} checkIndex Posição da tarefa no hábito.

@@ -42,7 +42,7 @@ export default function ShowChecks({
   onSelectValue,
   onDeleteCheck,
 }) {
-  // chave "Repetições" ligada/desligada (qualquer valor diferente de 'off' liga)
+  // chave "Repetições" ligada/desligada (ligada quando a tarefa repete)
   const [repeat, setRepeat] = useState(() => formRepeatEnabled(item.repeat));
 
   // states que armazenam se as opções de repetição esta expandida e se possui alguma selecionada.
@@ -85,7 +85,7 @@ export default function ShowChecks({
     if (opt == 'repeat') {
       setRepeat(!repeat);
       setSelectedValueRepeat('Selecione');
-      onSelectValue('off');
+      onSelectValue('once');
       setShowingOptionsRepeat(false);
     }
   }

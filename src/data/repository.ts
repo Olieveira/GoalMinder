@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { LEGACY_GOALS_KEY, LEGACY_HABITS_KEY } from './legacy';
 import { migrateLegacy, upgradeStoredData } from './migrations';
-import { STORAGE_KEY, storedDataV1Schema, type StoredData } from './schema';
+import { STORAGE_KEY, storedDataSchema, type StoredData } from './schema';
 
 /** Subconjunto do AsyncStorage usado pelo repositorio (facilita trocar nos testes). */
 export type KeyValueStorage = Pick<typeof AsyncStorage, 'getItem' | 'setItem'>;
@@ -33,6 +33,12 @@ function parseJson(raw: string | null, key: string): unknown {
   }
 }
 
+/** Chave com a copia do conteudo de antes de um upgrade de schema, ex.: `@goalminder:data:v1`. */
+export function previousVersionKey(stored: unknown): string {
+  const version = (stored as { schemaVersion: number }).schemaVersion;
+  return `${STORAGE_KEY}:v${version}`;
+}
+
 export type Repository = ReturnType<typeof createRepository>;
 
 /**
@@ -40,7 +46,9 @@ export type Repository = ReturnType<typeof createRepository>;
  *
  * Tudo fica em uma chave versionada (`STORAGE_KEY`). Na primeira leitura sem
  * essa chave, o conteudo das chaves antigas e migrado e gravado na nova; as
- * antigas nunca sao escritas nem removidas e ficam como backup.
+ * antigas nunca sao escritas nem removidas e ficam como backup. Conteudo de
+ * uma versao anterior do schema e atualizado na leitura, e o original fica
+ * copiado em `previousVersionKey` (so a primeira copia de cada versao).
  */
 export function createRepository(
   storage: KeyValueStorage = AsyncStorage,
@@ -57,23 +65,28 @@ export function createRepository(
   }
 
   async function write(data: StoredData): Promise<StoredData> {
-    const valid = storedDataV1Schema.parse(data);
+    const valid = storedDataSchema.parse(data);
     await storage.setItem(STORAGE_KEY, JSON.stringify(valid));
     return valid;
   }
 
   async function load(): Promise<LoadResult> {
     return enqueue(async () => {
-      const current = parseJson(await storage.getItem(STORAGE_KEY), STORAGE_KEY);
+      const raw = await storage.getItem(STORAGE_KEY);
 
-      if (current !== null) {
+      if (raw !== null) {
+        const current = parseJson(raw, STORAGE_KEY);
         let result;
         try {
           result = upgradeStoredData(current);
         } catch (cause) {
           throw new StorageReadError('Dados gravados em formato desconhecido.', { cause });
         }
-        if (result.upgraded) await write(result.data);
+        if (result.upgraded) {
+          const copyKey = previousVersionKey(current);
+          if ((await storage.getItem(copyKey)) === null) await storage.setItem(copyKey, raw);
+          await write(result.data);
+        }
         return { data: result.data, source: 'stored', warnings: [] };
       }
 

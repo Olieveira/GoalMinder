@@ -7,7 +7,7 @@ import { addDays, daysBetween, toIsoDate } from './dates';
  * junto: as correcoes ficam para a etapa de regras.
  */
 
-/** Intervalo em dias. Mensal e 30 dias fixos; `none` e `off` sao zero (tarefa unica). */
+/** Intervalo em dias. Mensal e 30 dias fixos; tarefa unica e zero. */
 export function intervalDays(repeat: Repeat): number {
   switch (repeat) {
     case 'monthly':

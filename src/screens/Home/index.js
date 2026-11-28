@@ -59,7 +59,7 @@ import { useActivities } from '../../hooks/useActivities';
 import { useFocusNow } from '../../hooks/useFocusNow';
 import { useHabitActions } from '../../hooks/useHabitActions';
 import { formatDateBR } from '../../domain/dates';
-import { homeRepeatLabel } from '../../domain/labels';
+import { repeatLabel } from '../../domain/labels';
 import BackupShortcut from '../../components/BackupShortcut';
 import { useState } from 'react';
 import { LayoutAnimation } from 'react-native';
@@ -312,9 +312,7 @@ export default function Home() {
                                     size={RFPercentage(3.5)}
                                   />
                                   <GroupCheckTitle>{checks.title}</GroupCheckTitle>
-                                  <GroupCheckTitle>
-                                    {homeRepeatLabel(checks.repeat)}
-                                  </GroupCheckTitle>
+                                  <GroupCheckTitle>{repeatLabel(checks.repeat)}</GroupCheckTitle>
                                 </GroupCheckHeader>
                                 {latesShowing[1] == index && (
                                   <GroupCheckBody>
@@ -447,9 +445,7 @@ export default function Home() {
                                     size={RFPercentage(3.5)}
                                   />
                                   <GroupCheckTitle>{checks.title}</GroupCheckTitle>
-                                  <GroupCheckTitle>
-                                    {homeRepeatLabel(checks.repeat)}
-                                  </GroupCheckTitle>
+                                  <GroupCheckTitle>{repeatLabel(checks.repeat)}</GroupCheckTitle>
                                 </GroupCheckHeader>
                                 {pendingShowing[1] == index && (
                                   <GroupCheckBody>

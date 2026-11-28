@@ -13,9 +13,8 @@ import {
   REPEAT_OPTIONS,
   formRepeatEnabled,
   formRepeatSelectedLabel,
-  habitListHasRepeat,
-  habitListRepeatLabel,
-  homeRepeatLabel,
+  hasRepeat,
+  repeatLabel,
 } from '../labels';
 import { MESSAGES } from '../messages';
 
@@ -107,7 +106,7 @@ describe('formulario de habito', () => {
     expect(newTask('x', '2026-11-26')).toEqual({
       id: 'x',
       title: '',
-      repeat: 'off',
+      repeat: 'once',
       done: false,
       history: [],
       createdAt: '2026-11-26',
@@ -115,27 +114,21 @@ describe('formulario de habito', () => {
   });
 });
 
-describe('textos de repeticao por tela', () => {
-  it('Home: desligada vira "Único", "Nenhum" continua "Nenhum"', () => {
-    expect(homeRepeatLabel('off')).toBe('Único');
-    expect(homeRepeatLabel('none')).toBe('Nenhum');
-    expect(homeRepeatLabel('daily')).toBe('Diário');
+describe('textos de repeticao', () => {
+  it('tarefa unica aparece como "Único" em todas as telas', () => {
+    expect(repeatLabel('once')).toBe('Único');
+    expect(repeatLabel('daily')).toBe('Diário');
+    expect(repeatLabel('weekly')).toBe('Semanal');
+    expect(hasRepeat('once')).toBe(false);
+    expect(hasRepeat('monthly')).toBe(true);
   });
 
-  it('lista de habitos: desligada e "Nenhum" viram "Desativado"', () => {
-    expect(habitListRepeatLabel('off')).toBe('Desativado');
-    expect(habitListRepeatLabel('none')).toBe('Desativado');
-    expect(habitListRepeatLabel('weekly')).toBe('Semanal');
-    expect(habitListHasRepeat('none')).toBe(false);
-    expect(habitListHasRepeat('monthly')).toBe(true);
-  });
-
-  it('formulario: "Nenhum" deixa a chave ligada; desligada mostra "Selecione"', () => {
-    expect(formRepeatEnabled('none')).toBe(true);
-    expect(formRepeatEnabled('off')).toBe(false);
-    expect(formRepeatSelectedLabel('off')).toBe('Selecione');
+  it('formulario: so repeticao de verdade liga a chave; a lista nao tem "Nenhum"', () => {
+    expect(formRepeatEnabled('once')).toBe(false);
+    expect(formRepeatEnabled('daily')).toBe(true);
+    expect(formRepeatSelectedLabel('once')).toBe('Selecione');
     expect(formRepeatSelectedLabel('monthly')).toBe('Mensal');
-    expect(REPEAT_OPTIONS.map((o) => o.label)).toEqual(['Diário', 'Semanal', 'Mensal', 'Nenhum']);
+    expect(REPEAT_OPTIONS.map((o) => o.label)).toEqual(['Diário', 'Semanal', 'Mensal']);
   });
 });
 

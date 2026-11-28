@@ -21,7 +21,7 @@ import { useEffect, useState } from 'react';
 import { LayoutAnimation } from 'react-native';
 import { useLinkedGoals } from '../../hooks/useActivities';
 import { formatCreatedAtLegacy } from '../../domain/dates';
-import { habitListHasRepeat, habitListRepeatLabel } from '../../domain/labels';
+import { hasRepeat, repeatLabel } from '../../domain/labels';
 import { RFPercentage } from 'react-native-responsive-fontsize';
 import { View } from 'react-native-animatable';
 import { useNavigation } from 'expo-router';
@@ -211,9 +211,9 @@ export default function ShowHabits({ item, handleEdit, handleDelete, handleChang
 
                     <CheckHorizontalView>
                       <CheckVerticalView>
-                        <HeaderLabel>{habitListRepeatLabel(check.repeat)}</HeaderLabel>
+                        <HeaderLabel>{repeatLabel(check.repeat)}</HeaderLabel>
                         <Feather
-                          name={habitListHasRepeat(check.repeat) ? 'repeat' : 'shuffle'}
+                          name={hasRepeat(check.repeat) ? 'repeat' : 'shuffle'}
                           size={20}
                           color={THEME.COLORS.ALERT900}
                         />

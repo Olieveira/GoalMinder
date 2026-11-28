@@ -4,7 +4,9 @@ import {
   createEmptyData,
   mapLegacyRepeat,
   migrateLegacy,
+  migrateLegacyToV1,
   upgradeStoredData,
+  upgradeV1ToV2,
 } from '../migrations';
 import type { LegacyGoal, LegacyHabit } from '../legacy';
 
@@ -52,9 +54,9 @@ const legacyHabits: LegacyHabit[] = [
   },
 ];
 
-describe('migrateLegacy', () => {
+describe('migrateLegacyToV1', () => {
   it('converte metas e habitos para o v1 sem perder informacao', () => {
-    const { data, warnings } = migrateLegacy({ goals: legacyGoals, habits: legacyHabits }, NOW);
+    const { data, warnings } = migrateLegacyToV1({ goals: legacyGoals, habits: legacyHabits }, NOW);
 
     expect(warnings).toEqual([]);
     expect(data.schemaVersion).toBe(1);
@@ -97,19 +99,19 @@ describe('migrateLegacy', () => {
 
   it('e deterministica: o mesmo dado antigo gera sempre o mesmo resultado', () => {
     const input = { goals: legacyGoals, habits: legacyHabits };
-    expect(migrateLegacy(input, NOW)).toEqual(migrateLegacy(structuredClone(input), NOW));
+    expect(migrateLegacyToV1(input, NOW)).toEqual(migrateLegacyToV1(structuredClone(input), NOW));
   });
 
   it('nao altera o objeto recebido', () => {
     const input = structuredClone({ goals: legacyGoals, habits: legacyHabits });
-    migrateLegacy(input, NOW);
+    migrateLegacyToV1(input, NOW);
     expect(input).toEqual({ goals: legacyGoals, habits: legacyHabits });
   });
 
   it('trata chave ausente como lista vazia', () => {
     expect(migrateLegacy({ goals: null, habits: null }, NOW).data).toEqual(createEmptyData(NOW));
 
-    const onlyGoals = migrateLegacy({ goals: legacyGoals, habits: null }, NOW).data;
+    const onlyGoals = migrateLegacyToV1({ goals: legacyGoals, habits: null }, NOW).data;
     expect(onlyGoals.goals).toHaveLength(2);
     expect(onlyGoals.habits).toEqual([]);
     expect(onlyGoals.meta.migratedFromLegacy).toBe(true);
@@ -121,7 +123,7 @@ describe('migrateLegacy', () => {
       id: `g${i}`,
       createdAt,
     }));
-    const { data } = migrateLegacy({ goals, habits: null }, NOW);
+    const { data } = migrateLegacyToV1({ goals, habits: null }, NOW);
     expect(data.goals.map((g) => g.createdAt)).toEqual([
       '2026-11-05',
       '2026-11-05',
@@ -136,7 +138,7 @@ describe('migrateLegacy', () => {
       { id: 'b', goal: 'B', time: 'x', indicators: [], createdAt: '1/01/2026' },
       { id: 'c', goal: 'C', time: 'x', indicators: ['', null, 'ok'], createdAt: '1/01/2026' },
     ];
-    const { data } = migrateLegacy({ goals, habits: null }, NOW);
+    const { data } = migrateLegacyToV1({ goals, habits: null }, NOW);
     expect(data.goals.map((g) => g.indicators)).toEqual([[], [], ['', '', 'ok']]);
   });
 
@@ -163,7 +165,7 @@ describe('migrateLegacy', () => {
         checklists: [{ title: 'Beber', created: '01/02/2026' }],
       },
     ];
-    const { data } = migrateLegacy({ goals: null, habits }, NOW);
+    const { data } = migrateLegacyToV1({ goals: null, habits }, NOW);
     expect(data.habits[0]).toEqual({
       id: 'h',
       title: 'Correr',
@@ -195,7 +197,7 @@ describe('migrateLegacy', () => {
         ],
       },
     ];
-    const { data, warnings } = migrateLegacy({ goals, habits }, NOW);
+    const { data, warnings } = migrateLegacyToV1({ goals, habits }, NOW);
     expect(data.goals[0].createdAt).toBe('2026-11-26');
     expect(data.habits[0].createdAt).toBe('2026-11-26');
     expect(data.habits[0].tasks[0].createdAt).toBe('2026-11-26');
@@ -204,22 +206,82 @@ describe('migrateLegacy', () => {
   });
 
   it('ignora itens que nao sao objetos e avisa', () => {
-    const { data, warnings } = migrateLegacy({ goals: [null, 3, legacyGoals[0]], habits: [] }, NOW);
+    const { data, warnings } = migrateLegacyToV1(
+      { goals: [null, 3, legacyGoals[0]], habits: [] },
+      NOW,
+    );
     expect(data.goals.map((g) => g.id)).toEqual(['g1']);
     expect(warnings).toHaveLength(2);
   });
 
   it('recusa chave antiga que nao contem uma lista', () => {
-    expect(() => migrateLegacy({ goals: { id: 'g1' }, habits: null }, NOW)).toThrow(
+    expect(() => migrateLegacyToV1({ goals: { id: 'g1' }, habits: null }, NOW)).toThrow(
       LegacyFormatError,
     );
   });
 });
 
+describe('upgradeV1ToV2', () => {
+  const v1 = () => migrateLegacyToV1({ goals: legacyGoals, habits: legacyHabits }, NOW).data;
+
+  it('junta repeticao desligada e "Nenhum" em tarefa unica', () => {
+    const v2 = upgradeV1ToV2(v1());
+    expect(v2.schemaVersion).toBe(2);
+    expect(v2.habits[0].tasks.map((t) => t.repeat)).toEqual([
+      'daily',
+      'once',
+      'once',
+      'weekly',
+      'monthly',
+    ]);
+  });
+
+  it('mantem metas, vinculos, ids e metadados', () => {
+    const before = v1();
+    const v2 = upgradeV1ToV2(before);
+    expect(v2.meta).toEqual(before.meta);
+    expect(v2.goals).toEqual(before.goals);
+    expect(v2.habits[0]).toMatchObject({ id: 'h1', title: 'Leitura', goalIds: ['g2'] });
+    expect(v2.habits[0].tasks.map((t) => t.id)).toEqual(before.habits[0].tasks.map((t) => t.id));
+  });
+
+  it('e deterministico e nao altera o v1 recebido', () => {
+    const before = v1();
+    const copy = structuredClone(before);
+    expect(upgradeV1ToV2(before)).toEqual(upgradeV1ToV2(copy));
+    expect(before).toEqual(copy);
+  });
+});
+
+describe('migrateLegacy', () => {
+  it('leva as chaves antigas ate a versao atual', () => {
+    const { data, warnings } = migrateLegacy({ goals: legacyGoals, habits: legacyHabits }, NOW);
+    expect(warnings).toEqual([]);
+    expect(data).toEqual(
+      upgradeV1ToV2(migrateLegacyToV1({ goals: legacyGoals, habits: legacyHabits }, NOW).data),
+    );
+  });
+});
+
 describe('upgradeStoredData', () => {
-  it('aceita o v1 sem upgrade', () => {
+  it('atualiza o v1 para o v2', () => {
+    const before = migrateLegacyToV1({ goals: legacyGoals, habits: legacyHabits }, NOW).data;
+    expect(upgradeStoredData(JSON.parse(JSON.stringify(before)))).toEqual({
+      data: upgradeV1ToV2(before),
+      upgraded: true,
+    });
+  });
+
+  it('e idempotente: o v2 passa sem mudanca e sem upgrade', () => {
     const { data } = migrateLegacy({ goals: legacyGoals, habits: legacyHabits }, NOW);
-    expect(upgradeStoredData(JSON.parse(JSON.stringify(data)))).toEqual({ data, upgraded: false });
+    const once = upgradeStoredData(JSON.parse(JSON.stringify(data)));
+    expect(once).toEqual({ data, upgraded: false });
+    expect(upgradeStoredData(once.data)).toEqual({ data, upgraded: false });
+  });
+
+  it('recusa v1 invalido', () => {
+    const bad = { ...migrateLegacyToV1({ goals: null, habits: null }, NOW).data, habits: [{}] };
+    expect(() => upgradeStoredData(bad)).toThrow(StoredFormatError);
   });
 
   it('recusa conteudo sem versao, de versao futura ou invalido', () => {

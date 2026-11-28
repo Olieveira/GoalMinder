@@ -78,7 +78,7 @@ export function applyHabitEdit(habit: Habit, input: HabitInput): Habit {
   return { ...habit, title: input.title, goalIds: input.goalIds, tasks: input.tasks };
 }
 
-/** Tarefa nova do formulario: sem titulo, repeticao desligada, criada hoje. */
+/** Tarefa nova do formulario: sem titulo, unica, criada hoje. */
 export function newTask(id: string, today: IsoDate): Task {
-  return { id, title: '', repeat: 'off', done: false, history: [], createdAt: today };
+  return { id, title: '', repeat: 'once', done: false, history: [], createdAt: today };
 }

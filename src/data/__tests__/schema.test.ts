@@ -1,6 +1,11 @@
-import { storedDataV1Schema, type StoredData } from '../schema';
+import {
+  storedDataSchema,
+  storedDataV1Schema,
+  type StoredData,
+  type StoredDataV1,
+} from '../schema';
 
-const valid: StoredData = {
+const valid: StoredDataV1 = {
   schemaVersion: 1,
   meta: { createdAt: '2026-11-26T12:00:00.000Z', migratedFromLegacy: true },
   goals: [
@@ -51,5 +56,34 @@ describe('storedDataV1Schema', () => {
 
   it('recusa outra versao de schema', () => {
     expect(storedDataV1Schema.safeParse({ ...valid, schemaVersion: 2 }).success).toBe(false);
+  });
+});
+
+const validV2: StoredData = {
+  ...valid,
+  schemaVersion: 2,
+  habits: valid.habits.map((habit) => ({
+    ...habit,
+    tasks: habit.tasks.map((task) => ({ ...task, repeat: 'once' as const })),
+  })),
+};
+
+describe('storedDataSchema (v2)', () => {
+  it('aceita o formato v2 completo', () => {
+    expect(storedDataSchema.parse(validV2)).toEqual(validV2);
+  });
+
+  it('nao aceita mais as repeticoes off e none', () => {
+    for (const repeat of ['off', 'none']) {
+      const bad = structuredClone(validV2) as unknown as {
+        habits: { tasks: { repeat: string }[] }[];
+      };
+      bad.habits[0].tasks[0].repeat = repeat;
+      expect(storedDataSchema.safeParse(bad).success).toBe(false);
+    }
+  });
+
+  it('recusa o v1', () => {
+    expect(storedDataSchema.safeParse(valid).success).toBe(false);
   });
 });

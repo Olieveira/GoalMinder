@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { LEGACY_GOALS_KEY, LEGACY_HABITS_KEY } from '../legacy';
+import { migrateLegacyToV1 } from '../migrations';
 import { StorageReadError, createRepository } from '../repository';
 import { STORAGE_KEY, type StoredData } from '../schema';
 
@@ -78,6 +79,49 @@ describe('repositorio', () => {
     expect(second.source).toBe('stored');
     expect(second.data.goals).toEqual([]);
     expect(second.data.meta.createdAt).toBe(NOW.toISOString());
+  });
+
+  it('atualiza o v1 gravado para o v2, guardando uma copia do v1', async () => {
+    await seedLegacy();
+    const v1 = migrateLegacyToV1(
+      { goals: JSON.parse(legacyGoals), habits: JSON.parse(legacyHabits) },
+      NOW,
+    ).data;
+    const rawV1 = JSON.stringify(v1);
+    await AsyncStorage.setItem(STORAGE_KEY, rawV1);
+
+    const result = await createRepository(AsyncStorage, () => NOW).load();
+
+    expect(result.source).toBe('stored');
+    expect(result.data.schemaVersion).toBe(2);
+    expect(JSON.parse((await AsyncStorage.getItem(STORAGE_KEY))!)).toEqual(result.data);
+    expect(await AsyncStorage.getItem(`${STORAGE_KEY}:v1`)).toBe(rawV1);
+    expect(await AsyncStorage.getItem(LEGACY_GOALS_KEY)).toBe(legacyGoals);
+    expect(await AsyncStorage.getItem(LEGACY_HABITS_KEY)).toBe(legacyHabits);
+  });
+
+  it('nao regrava nem copia quando o gravado ja esta na versao atual', async () => {
+    const first = await createRepository(AsyncStorage, () => NOW).load();
+    const raw = await AsyncStorage.getItem(STORAGE_KEY);
+    const setItem = AsyncStorage.setItem as jest.Mock;
+    const callsBefore = setItem.mock.calls.length;
+
+    const second = await createRepository(AsyncStorage, () => NOW).load();
+
+    expect(second.data).toEqual(first.data);
+    expect(setItem.mock.calls.length).toBe(callsBefore);
+    expect(await AsyncStorage.getItem(STORAGE_KEY)).toBe(raw);
+    expect(await AsyncStorage.getItem(`${STORAGE_KEY}:v1`)).toBeNull();
+  });
+
+  it('nao sobrescreve a copia do v1 que ja existe', async () => {
+    const v1 = migrateLegacyToV1({ goals: null, habits: null }, NOW).data;
+    await AsyncStorage.setItem(`${STORAGE_KEY}:v1`, 'copia antiga');
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(v1));
+
+    await createRepository(AsyncStorage, () => NOW).load();
+
+    expect(await AsyncStorage.getItem(`${STORAGE_KEY}:v1`)).toBe('copia antiga');
   });
 
   it('cria armazenamento vazio quando nao ha chave nenhuma', async () => {

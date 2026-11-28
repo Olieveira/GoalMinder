@@ -20,8 +20,7 @@ describe('intervalo', () => {
     expect(intervalDays('daily')).toBe(1);
     expect(intervalDays('weekly')).toBe(7);
     expect(intervalDays('monthly')).toBe(30);
-    expect(intervalDays('none')).toBe(0);
-    expect(intervalDays('off')).toBe(0);
+    expect(intervalDays('once')).toBe(0);
   });
 });
 
@@ -55,18 +54,15 @@ describe('occurrences', () => {
     ]);
   });
 
-  it('unica (none e off): so a data de criacao, mesmo no passado', () => {
-    expect(occurrences(task({ repeat: 'none', createdAt: '2026-01-01' }), NOW)).toEqual([
-      '2026-01-01',
-    ]);
-    expect(occurrences(task({ repeat: 'off', createdAt: '2026-01-01' }), NOW)).toEqual([
+  it('unica: so a data de criacao, mesmo no passado', () => {
+    expect(occurrences(task({ repeat: 'once', createdAt: '2026-01-01' }), NOW)).toEqual([
       '2026-01-01',
     ]);
   });
 
   it('criada no futuro ainda nao tem ocorrencias', () => {
     expect(occurrences(task({ createdAt: '2026-11-27' }), NOW)).toEqual([]);
-    expect(occurrences(task({ repeat: 'off', createdAt: '2026-12-01' }), NOW)).toEqual([]);
+    expect(occurrences(task({ repeat: 'once', createdAt: '2026-12-01' }), NOW)).toEqual([]);
   });
 
   it('diaria desde 2023 gera mais de mil ocorrencias', () => {
@@ -94,11 +90,11 @@ describe('computeActivities', () => {
       goalIds: [],
       tasks: [
         task({ id: 'h1:0', title: 'Ler', createdAt: '2026-11-24', history: ['2026-11-25'] }),
-        task({ id: 'h1:1', title: 'Comprar', repeat: 'off', createdAt: '2026-11-26' }),
+        task({ id: 'h1:1', title: 'Comprar', repeat: 'once', createdAt: '2026-11-26' }),
         task({
           id: 'h1:2',
           title: 'Feito',
-          repeat: 'none',
+          repeat: 'once',
           createdAt: '2026-11-01',
           history: ['2026-11-01'],
         }),
@@ -148,7 +144,7 @@ describe('computeActivities', () => {
               taskId: 'h1:1',
               taskIndex: 1,
               title: 'Comprar',
-              repeat: 'off',
+              repeat: 'once',
               dates: ['2026-11-26'],
             },
           ],
@@ -172,7 +168,7 @@ describe('computeActivities', () => {
 
   it('nao mostra tarefa criada no futuro', () => {
     const future: Habit[] = [
-      { ...habits[1], tasks: [task({ id: 'f', repeat: 'off', createdAt: '2026-12-01' })] },
+      { ...habits[1], tasks: [task({ id: 'f', repeat: 'once', createdAt: '2026-12-01' })] },
     ];
     expect(computeActivities(future, NOW)).toEqual({ late: [], pending: [] });
   });

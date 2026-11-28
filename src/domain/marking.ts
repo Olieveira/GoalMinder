@@ -26,12 +26,9 @@ export function toggleFromHabits(task: Task, date: IsoDate, now: Date): Task {
   return { ...task, done, history };
 }
 
-/**
- * Na aba Habitos, so a repeticao desligada marca direto na data de criacao; as
- * outras (inclusive "Nenhum") abrem a lista de datas.
- */
+/** Na aba Habitos, tarefa unica marca direto; as que repetem abrem a lista de datas. */
 export function marksDirectly(repeat: Repeat): boolean {
-  return repeat === 'off';
+  return repeat === 'once';
 }
 
 /** Aplica `change` a uma tarefa de um habito, sem tocar no resto. */
