@@ -1,29 +1,27 @@
 import type { Habit, IsoDate, Repeat, Task } from '../data/schema';
-import { occurrencesWithStatus } from './recurrence';
 
 /**
- * Regras de marcacao como o app antigo faz hoje. As duas telas marcam de jeitos
- * diferentes, e isso fica registrado nos testes ate a etapa de correcoes.
+ * Regras de marcacao. Se a tarefa esta em dia nao e gravado: sai do historico
+ * (ver `isTaskUpToDate`).
  */
 
 /**
- * Marcacao pela Home: inverte `done` e so acrescenta a data ao historico (nunca
- * desmarca; a mesma data pode entrar duas vezes).
+ * Marcacao pela Home: so acrescenta a data ao historico (nunca desmarca; a
+ * mesma data pode entrar duas vezes).
  */
 export function markFromHome(task: Task, date: IsoDate): Task {
-  return { ...task, done: !task.done, history: [...task.history, date] };
+  return { ...task, history: [...task.history, date] };
 }
 
 /**
  * Marcacao pela aba Habitos: alterna a data no historico (remove todas as copias
- * se ja estiver) e recalcula `done` como "todas as ocorrencias ate hoje marcadas".
+ * se ja estiver).
  */
-export function toggleFromHabits(task: Task, date: IsoDate, now: Date): Task {
+export function toggleFromHabits(task: Task, date: IsoDate): Task {
   const history = task.history.includes(date)
     ? task.history.filter((item) => item !== date)
     : [...task.history, date];
-  const done = !occurrencesWithStatus({ ...task, history }, now).some((item) => !item.done);
-  return { ...task, done, history };
+  return { ...task, history };
 }
 
 /** Na aba Habitos, tarefa unica marca direto; as que repetem abrem a lista de datas. */

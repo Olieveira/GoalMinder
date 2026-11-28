@@ -79,8 +79,6 @@ export const taskSchema = z.object({
   id: z.string().min(1),
   title: z.string(),
   repeat: repeatSchema,
-  /** Flag herdada do formato antigo; mantida ate a correcao da marcacao. */
-  done: z.boolean(),
   /** Datas marcadas, na ordem em que foram gravadas. Pode ter repeticoes. */
   history: z.array(isoDateSchema),
   createdAt: isoDateSchema,

@@ -216,7 +216,9 @@ function upgradeRepeat(repeat: RepeatV1): Repeat {
 }
 
 function upgradeTask(task: TaskV1): Task {
-  return { ...task, repeat: upgradeRepeat(task.repeat) };
+  // `done` sai: se a tarefa esta em dia e calculado a partir do historico.
+  const { done: _done, ...rest } = task;
+  return { ...rest, repeat: upgradeRepeat(task.repeat) };
 }
 
 /**
@@ -224,6 +226,7 @@ function upgradeTask(task: TaskV1): Task {
  * o mesmo v1 gera sempre o mesmo v2.
  *
  * - `off` e `none` viram `once` (tarefa unica).
+ * - `done` sai do schema (passa a ser derivado do historico).
  */
 export function upgradeV1ToV2(data: StoredDataV1): StoredData {
   return storedDataSchema.parse({

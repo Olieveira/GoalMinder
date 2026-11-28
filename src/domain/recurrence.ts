@@ -49,6 +49,14 @@ export function occurrencesWithStatus(
   return occurrences(task, now).map((date) => ({ date, done: task.history.includes(date) }));
 }
 
+/** Tarefa em dia: todas as ocorrencias ate hoje estao marcadas. */
+export function isTaskUpToDate(
+  task: Pick<Task, 'createdAt' | 'repeat' | 'history'>,
+  now: Date,
+): boolean {
+  return occurrencesWithStatus(task, now).every((item) => item.done);
+}
+
 export type ActivityTask = {
   taskId: string;
   taskIndex: number;

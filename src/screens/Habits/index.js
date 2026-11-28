@@ -36,6 +36,7 @@ import { useNavigation, useRouter } from 'expo-router';
 import { useHabits } from '../../hooks/useAppData';
 import { useHabitActions } from '../../hooks/useHabitActions';
 import { useTaskOccurrences } from '../../hooks/useActivities';
+import { useFocusNow } from '../../hooks/useFocusNow';
 import { useFlashMessage, useMessageModal } from '../../hooks/useMessageModal';
 import { formatDateBR } from '../../domain/dates';
 import { marksDirectly } from '../../domain/marking';
@@ -49,6 +50,8 @@ export default function Habits() {
   // hábitos cadastrados
   const habits = useHabits();
   const habitActions = useHabitActions();
+  // data atual, renovada a cada foco (mostra quais tarefas estao em dia)
+  const now = useFocusNow();
 
   // o formulario abre como rota modal
   const router = useRouter();
@@ -338,6 +341,7 @@ export default function Habits() {
                 <DefaultView key={index}>
                   <ShowHabits
                     item={habito}
+                    now={now}
                     handleEdit={() => {
                       changeDisplayForm(habito.id);
                     }}

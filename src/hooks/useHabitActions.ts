@@ -46,9 +46,7 @@ export function useHabitActions() {
       toggleFromHabits: (habitId: string, taskId: string, date: IsoDate) =>
         store.update((data) => ({
           ...data,
-          habits: updateTask(data.habits, habitId, taskId, (task) =>
-            toggleFromHabits(task, date, new Date()),
-          ),
+          habits: updateTask(data.habits, habitId, taskId, (task) => toggleFromHabits(task, date)),
         })),
     }),
     [store],

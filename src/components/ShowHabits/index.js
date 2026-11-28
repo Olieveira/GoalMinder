@@ -22,6 +22,7 @@ import { LayoutAnimation } from 'react-native';
 import { useLinkedGoals } from '../../hooks/useActivities';
 import { formatCreatedAtLegacy } from '../../domain/dates';
 import { hasRepeat, repeatLabel } from '../../domain/labels';
+import { isTaskUpToDate } from '../../domain/recurrence';
 import { RFPercentage } from 'react-native-responsive-fontsize';
 import { View } from 'react-native-animatable';
 import { useNavigation } from 'expo-router';
@@ -37,9 +38,11 @@ import { useNavigation } from 'expo-router';
  *
  * @param {function} handleChangeBox Function chamada ao marcar um checkBox.
  *
+ * @param {Date} now Data atual (a caixinha mostra se a tarefa esta em dia).
+ *
  * @returns {JSX.Element}
  */
-export default function ShowHabits({ item, handleEdit, handleDelete, handleChangeBox }) {
+export default function ShowHabits({ item, handleEdit, handleDelete, handleChangeBox, now }) {
   const [expandGoalsDisplay, setExpandGoalsDisplay] = useState(false);
   const [expandChecksDisplay, setExpandCheckDisplay] = useState(false);
 
@@ -201,7 +204,7 @@ export default function ShowHabits({ item, handleEdit, handleDelete, handleChang
                           iterationDelay={1500}
                         >
                           <Feather
-                            name={check.done ? 'check-square' : 'square'}
+                            name={isTaskUpToDate(check, now) ? 'check-square' : 'square'}
                             size={20}
                             color={THEME.COLORS.ALERT900}
                           />

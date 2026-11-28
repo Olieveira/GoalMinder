@@ -125,13 +125,11 @@ describe('acoes de habito', () => {
     );
 
     await act(() => result.current.actions.markFromHome('h1', 'h1:0', '2026-11-25'));
-    expect(result.current.habits[0].tasks[0]).toMatchObject({
-      done: true,
-      history: ['2026-11-25'],
-    });
+    expect(result.current.habits[0].tasks[0].history).toEqual(['2026-11-25']);
+    expect(result.current.habits[0].tasks[0]).not.toHaveProperty('done');
 
     await act(() => result.current.actions.toggleFromHabits('h1', 'h1:0', '2026-11-25'));
-    expect(result.current.habits[0].tasks[0]).toMatchObject({ done: false, history: [] });
+    expect(result.current.habits[0].tasks[0].history).toEqual([]);
 
     expect((await stored()).habits[0].tasks[0].history).toEqual([]);
   });
@@ -242,7 +240,6 @@ describe('formulario de habito', () => {
           id: 'uuid-1',
           title: 'Beber 2L',
           repeat: 'daily',
-          done: false,
           history: [],
           createdAt: '2026-11-26',
         },

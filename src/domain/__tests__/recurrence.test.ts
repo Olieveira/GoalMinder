@@ -1,12 +1,17 @@
 import type { Habit, Task } from '../../data/schema';
-import { computeActivities, intervalDays, occurrences, occurrencesWithStatus } from '../recurrence';
+import {
+  computeActivities,
+  intervalDays,
+  isTaskUpToDate,
+  occurrences,
+  occurrencesWithStatus,
+} from '../recurrence';
 
 function task(overrides: Partial<Task>): Task {
   return {
     id: 't',
     title: 'Tarefa',
     repeat: 'daily',
-    done: false,
     history: [],
     createdAt: '2026-11-20',
     ...overrides,
@@ -78,6 +83,21 @@ describe('occurrencesWithStatus', () => {
       { date: '2026-11-25', done: true },
       { date: '2026-11-26', done: false },
     ]);
+  });
+});
+
+describe('isTaskUpToDate', () => {
+  it('em dia quando todas as ocorrencias ate hoje estao marcadas', () => {
+    const t = task({ createdAt: '2026-11-25', history: ['2026-11-25'] });
+    expect(isTaskUpToDate(t, NOW)).toBe(false);
+    expect(isTaskUpToDate({ ...t, history: ['2026-11-25', '2026-11-26'] }, NOW)).toBe(true);
+  });
+
+  it('nao depende de flag gravada: so do historico', () => {
+    const once = task({ repeat: 'once', createdAt: '2026-11-20' });
+    expect(isTaskUpToDate(once, NOW)).toBe(false);
+    expect(isTaskUpToDate({ ...once, history: ['2026-11-20'] }, NOW)).toBe(true);
+    expect(isTaskUpToDate(task({ createdAt: '2026-12-01' }), NOW)).toBe(true);
   });
 });
 

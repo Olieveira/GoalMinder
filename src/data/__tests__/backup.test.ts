@@ -30,7 +30,6 @@ const data: AppData = {
           id: 'h1:0',
           title: 'Ler',
           repeat: 'once',
-          done: true,
           history: ['2026-11-05', '2026-11-05'],
           createdAt: '2026-11-05',
         },
@@ -80,9 +79,9 @@ describe('backup', () => {
         {
           ...data.habits[0],
           tasks: [
-            { ...data.habits[0].tasks[0], repeat: 'off' },
-            { ...data.habits[0].tasks[0], id: 'h1:1', repeat: 'none' },
-            { ...data.habits[0].tasks[0], id: 'h1:2', repeat: 'daily' },
+            { ...data.habits[0].tasks[0], repeat: 'off', done: true },
+            { ...data.habits[0].tasks[0], id: 'h1:1', repeat: 'none', done: false },
+            { ...data.habits[0].tasks[0], id: 'h1:2', repeat: 'daily', done: false },
           ],
         },
       ],
@@ -90,6 +89,7 @@ describe('backup', () => {
     const imported = parseBackup(JSON.stringify(v1));
     expect(imported.goals).toEqual(data.goals);
     expect(imported.habits[0].tasks.map((t) => t.repeat)).toEqual(['once', 'once', 'daily']);
+    for (const task of imported.habits[0].tasks) expect(task).not.toHaveProperty('done');
   });
 
   it('recusa backup v1 com dados invalidos', () => {

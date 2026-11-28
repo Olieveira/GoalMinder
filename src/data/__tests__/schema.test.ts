@@ -64,7 +64,7 @@ const validV2: StoredData = {
   schemaVersion: 2,
   habits: valid.habits.map((habit) => ({
     ...habit,
-    tasks: habit.tasks.map((task) => ({ ...task, repeat: 'once' as const })),
+    tasks: habit.tasks.map(({ done: _done, ...task }) => ({ ...task, repeat: 'once' as const })),
   })),
 };
 

@@ -107,7 +107,6 @@ describe('formulario de habito', () => {
       id: 'x',
       title: '',
       repeat: 'once',
-      done: false,
       history: [],
       createdAt: '2026-11-26',
     });
