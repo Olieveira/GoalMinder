@@ -64,12 +64,9 @@ describe('occurrences', () => {
     ]);
   });
 
-  it('criada no futuro gera ocorrencias para frente (efeito do Math.abs)', () => {
-    expect(occurrences(task({ createdAt: '2026-11-28' }), NOW)).toEqual([
-      '2026-11-28',
-      '2026-11-29',
-      '2026-11-30',
-    ]);
+  it('criada no futuro ainda nao tem ocorrencias', () => {
+    expect(occurrences(task({ createdAt: '2026-11-27' }), NOW)).toEqual([]);
+    expect(occurrences(task({ repeat: 'off', createdAt: '2026-12-01' }), NOW)).toEqual([]);
   });
 
   it('diaria desde 2023 gera mais de mil ocorrencias', () => {
@@ -173,13 +170,11 @@ describe('computeActivities', () => {
     });
   });
 
-  it('coloca datas futuras em atrasadas', () => {
+  it('nao mostra tarefa criada no futuro', () => {
     const future: Habit[] = [
       { ...habits[1], tasks: [task({ id: 'f', repeat: 'off', createdAt: '2026-12-01' })] },
     ];
-    const { late, pending } = computeActivities(future, NOW);
-    expect(late[0].tasks[0].dates).toEqual(['2026-12-01']);
-    expect(pending).toEqual([]);
+    expect(computeActivities(future, NOW)).toEqual({ late: [], pending: [] });
   });
 
   it('sem nada pendente devolve listas vazias', () => {
