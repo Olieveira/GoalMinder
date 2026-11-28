@@ -68,6 +68,19 @@ export function daysBetween(from: IsoDate, to: IsoDate): number {
   return Math.round((isoToUtcMs(to) - isoToUtcMs(from)) / DAY_MS);
 }
 
+/**
+ * Soma meses de calendario mantendo o dia. Quando o mes nao tem esse dia, usa
+ * o ultimo dia do mes (31/01 + 1 mes = 28/02; + 2 meses = 31/03).
+ */
+export function addMonths(date: IsoDate, months: number): IsoDate {
+  const [year, month, day] = splitIso(date);
+  const index = year * 12 + (month - 1) + months;
+  const targetYear = Math.floor(index / 12);
+  const targetMonth = (index % 12) + 1;
+  const lastDay = new Date(Date.UTC(targetYear, targetMonth, 0)).getUTCDate();
+  return isoFromParts(targetYear, targetMonth, Math.min(day, lastDay));
+}
+
 /** Meia-noite local da data. */
 export function isoToLocalDate(date: IsoDate): Date {
   const [year, month, day] = splitIso(date);

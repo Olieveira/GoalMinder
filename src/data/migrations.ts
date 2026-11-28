@@ -1,4 +1,4 @@
-import { parseLegacyDate, toIsoDate } from '../domain/dates';
+import { addMonths, daysBetween, parseLegacyDate, toIsoDate } from '../domain/dates';
 import {
   CURRENT_SCHEMA_VERSION,
   storedDataSchema,
@@ -208,7 +208,7 @@ export function migrateLegacyToV1(input: LegacyInput, now: Date): MigrationResul
 /** Converte as chaves antigas ate a versao atual do schema (legado -> v1 -> ...). */
 export function migrateLegacy(input: LegacyInput, now: Date): MigrationResult {
   const { data, warnings } = migrateLegacyToV1(input, now);
-  return { data: upgradeStoredData(data).data, warnings };
+  return { data: upgradeStoredData(data, now).data, warnings };
 }
 
 function upgradeRepeat(repeat: RepeatV1): Repeat {
@@ -220,25 +220,77 @@ export function toDateSet(dates: IsoDate[]): IsoDate[] {
   return [...new Set(dates)].sort();
 }
 
-function upgradeTask(task: TaskV1): Task {
+/** Dias da grade mensal antiga: o v1 repetia a cada 30 dias a partir da criacao. */
+const LEGACY_MONTH_DAYS = 30;
+
+/**
+ * Converte o historico de uma tarefa mensal da grade antiga (30 dias fixos)
+ * para a nova (mes civil).
+ *
+ * Cada ocorrencia nova ate `today` herda o estado (marcada ou nao) da ocorrencia
+ * antiga mais proxima entre as que ja tinham vencido ate `today`. Nada e marcado
+ * no futuro. Datas marcadas fora da grade antiga (que nao contavam para nada)
+ * ficam como estao.
+ */
+export function convertMonthlyHistory(
+  createdAt: IsoDate,
+  history: IsoDate[],
+  today: IsoDate,
+): IsoDate[] {
+  const markedOld = new Set<number>();
+  const kept: IsoDate[] = [];
+  for (const date of history) {
+    const days = daysBetween(createdAt, date);
+    if (days >= 0 && days % LEGACY_MONTH_DAYS === 0) markedOld.add(days / LEGACY_MONTH_DAYS);
+    else kept.push(date);
+  }
+
+  const lastDueOld = Math.floor(daysBetween(createdAt, today) / LEGACY_MONTH_DAYS);
+  const converted: IsoDate[] = [];
+  for (let k = 0; ; k++) {
+    const date = addMonths(createdAt, k);
+    if (date > today) break;
+    const days = daysBetween(createdAt, date);
+    const before = Math.floor(days / LEGACY_MONTH_DAYS);
+    const after = before + 1;
+    // Empate fica com a antiga mais recente.
+    const nearest =
+      after <= lastDueOld && after * LEGACY_MONTH_DAYS - days <= days - before * LEGACY_MONTH_DAYS
+        ? after
+        : before;
+    if (markedOld.has(nearest)) converted.push(date);
+  }
+  return toDateSet([...converted, ...kept]);
+}
+
+function upgradeTask(task: TaskV1, today: IsoDate): Task {
   // `done` sai: se a tarefa esta em dia e calculado a partir do historico.
   const { done: _done, ...rest } = task;
-  return { ...rest, repeat: upgradeRepeat(task.repeat), history: toDateSet(task.history) };
+  const history =
+    task.repeat === 'monthly'
+      ? convertMonthlyHistory(task.createdAt, task.history, today)
+      : toDateSet(task.history);
+  return { ...rest, repeat: upgradeRepeat(task.repeat), history };
 }
 
 /**
- * Passo v1 -> v2. Funcao pura e deterministica (nao depende da data atual):
- * o mesmo v1 gera sempre o mesmo v2.
+ * Passo v1 -> v2. Funcao pura e deterministica: o mesmo v1 convertido no
+ * mesmo dia gera sempre o mesmo v2 (o dia importa so para a conversao mensal).
  *
  * - `off` e `none` viram `once` (tarefa unica).
  * - `done` sai do schema (passa a ser derivado do historico).
  * - O historico fica em ordem e sem datas repetidas.
+ * - Mensal passa a ser mes civil, com o historico convertido para a nova grade
+ *   (ver `convertMonthlyHistory`).
  */
-export function upgradeV1ToV2(data: StoredDataV1): StoredData {
+export function upgradeV1ToV2(data: StoredDataV1, today: IsoDate): StoredData {
   return storedDataSchema.parse({
     ...data,
     schemaVersion: 2,
-    habits: data.habits.map((habit) => ({ ...habit, tasks: habit.tasks.map(upgradeTask) })),
+    habits: data.habits.map((habit) => ({
+      ...habit,
+      tasks: habit.tasks.map((task) => upgradeTask(task, today)),
+    })),
   });
 }
 
@@ -246,8 +298,8 @@ export function upgradeV1ToV2(data: StoredDataV1): StoredData {
  * Passos de atualizacao entre versoes do schema, indexados pela versao de origem.
  * Cada passo valida a entrada com o schema da sua versao.
  */
-const upgrades: Record<number, (data: unknown) => unknown> = {
-  1: (data) => upgradeV1ToV2(storedDataV1Schema.parse(data)),
+const upgrades: Record<number, (data: unknown, today: IsoDate) => unknown> = {
+  1: (data, today) => upgradeV1ToV2(storedDataV1Schema.parse(data), today),
 };
 
 export class StoredFormatError extends Error {
@@ -259,9 +311,13 @@ export class StoredFormatError extends Error {
 
 /**
  * Valida o conteudo da chave nova e aplica os upgrades ate a versao atual.
- * Retorna tambem se houve upgrade (o chamador decide se regrava).
+ * Retorna tambem se houve upgrade (o chamador decide se regrava). Conteudo que
+ * ja esta na versao atual volta igual.
  */
-export function upgradeStoredData(raw: unknown): { data: StoredData; upgraded: boolean } {
+export function upgradeStoredData(
+  raw: unknown,
+  now: Date,
+): { data: StoredData; upgraded: boolean } {
   if (!isObject(raw) || typeof raw.schemaVersion !== 'number') {
     throw new StoredFormatError('Dados gravados sem versao de schema.');
   }
@@ -277,7 +333,7 @@ export function upgradeStoredData(raw: unknown): { data: StoredData; upgraded: b
     const step = upgrades[version];
     if (!step) throw new StoredFormatError(`Sem upgrade a partir do schema ${version}.`);
     try {
-      current = step(current);
+      current = step(current, toIsoDate(now));
     } catch (cause) {
       throw new StoredFormatError(`Dados do schema ${version} invalidos: ${String(cause)}`);
     }

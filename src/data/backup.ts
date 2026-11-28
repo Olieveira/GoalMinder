@@ -58,10 +58,11 @@ export function backupFileName(now: Date): string {
 }
 
 /**
- * Le e valida um arquivo de backup. Nada e aplicado aqui: quem chama decide se
+ * Le e valida um arquivo de backup, atualizando versoes anteriores do schema
+ * (`now` e o dia da conversao). Nada e aplicado aqui: quem chama decide se
  * substitui os dados atuais.
  */
-export function parseBackup(text: string): AppData {
+export function parseBackup(text: string, now: Date = new Date()): AppData {
   let raw: unknown;
   try {
     raw = JSON.parse(text);
@@ -83,12 +84,15 @@ export function parseBackup(text: string): AppData {
 
   try {
     // Reaproveita a validacao e os upgrades do armazenamento.
-    const { data } = upgradeStoredData({
-      schemaVersion: envelope.data.schemaVersion,
-      meta: { createdAt: envelope.data.exportedAt, migratedFromLegacy: false },
-      goals: envelope.data.goals,
-      habits: envelope.data.habits,
-    });
+    const { data } = upgradeStoredData(
+      {
+        schemaVersion: envelope.data.schemaVersion,
+        meta: { createdAt: envelope.data.exportedAt, migratedFromLegacy: false },
+        goals: envelope.data.goals,
+        habits: envelope.data.habits,
+      },
+      now,
+    );
     return { goals: data.goals, habits: data.habits };
   } catch (cause) {
     if (cause instanceof StoredFormatError) {

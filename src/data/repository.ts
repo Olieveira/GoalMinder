@@ -78,7 +78,7 @@ export function createRepository(
         const current = parseJson(raw, STORAGE_KEY);
         let result;
         try {
-          result = upgradeStoredData(current);
+          result = upgradeStoredData(current, now());
         } catch (cause) {
           throw new StorageReadError('Dados gravados em formato desconhecido.', { cause });
         }

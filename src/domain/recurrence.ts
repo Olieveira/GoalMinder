@@ -1,42 +1,40 @@
 import type { Habit, IsoDate, Repeat, Task } from '../data/schema';
-import { addDays, daysBetween, toIsoDate } from './dates';
+import { addDays, addMonths, toIsoDate } from './dates';
 
 /**
- * Regras de recorrencia como o app antigo calcula hoje, inclusive o que esta
- * errado (os testes registram cada caso). Nao "conserte" aqui sem mudar o teste
- * junto: as correcoes ficam para a etapa de regras.
+ * Regras de recorrencia: quais datas cada tarefa cobra ate hoje e o que a Home
+ * mostra como atrasado e pendente.
  */
 
-/** Intervalo em dias. Mensal e 30 dias fixos; tarefa unica e zero. */
-export function intervalDays(repeat: Repeat): number {
+/** k-esima ocorrencia (a partir de zero) de uma tarefa que repete. */
+function nthOccurrence(start: IsoDate, repeat: Exclude<Repeat, 'once'>, k: number): IsoDate {
   switch (repeat) {
-    case 'monthly':
-      return 30;
-    case 'weekly':
-      return 7;
     case 'daily':
-      return 1;
-    default:
-      return 0;
+      return addDays(start, k);
+    case 'weekly':
+      return addDays(start, 7 * k);
+    case 'monthly':
+      return addMonths(start, k);
   }
 }
 
 /**
  * Datas em que a tarefa deveria ter sido feita ate hoje, contadas em dias de
- * calendario a partir da criacao (sem efeito de horario de verao). Tarefa com
+ * calendario a partir da criacao (sem efeito de horario de verao). Mensal segue
+ * o mes civil, no mesmo dia (ou no ultimo dia, em mes mais curto). Tarefa com
  * criacao no futuro ainda nao tem nenhuma.
  */
 export function occurrences(task: Pick<Task, 'createdAt' | 'repeat'>, now: Date): IsoDate[] {
-  const interval = intervalDays(task.repeat);
-  const span = daysBetween(task.createdAt, toIsoDate(now));
-  if (span < 0) return [];
-  const count = interval !== 0 ? Math.floor(span / interval) + 1 : 1;
+  const today = toIsoDate(now);
+  if (task.createdAt > today) return [];
+  if (task.repeat === 'once') return [task.createdAt];
 
   const dates: IsoDate[] = [];
-  for (let j = 0; j < count; j++) {
-    dates.push(addDays(task.createdAt, interval * j));
+  for (let k = 0; ; k++) {
+    const date = nthOccurrence(task.createdAt, task.repeat, k);
+    if (date > today) return dates;
+    dates.push(date);
   }
-  return dates;
 }
 
 export type Occurrence = { date: IsoDate; done: boolean };

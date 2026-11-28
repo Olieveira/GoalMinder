@@ -1,5 +1,6 @@
 import {
   addDays,
+  addMonths,
   daysBetween,
   formatCreatedAtLegacy,
   formatDateBR,
@@ -40,6 +41,15 @@ describe('datas', () => {
     expect(daysBetween('2026-01-01', '2026-01-11')).toBe(10);
     expect(daysBetween('2026-01-11', '2026-01-01')).toBe(-10);
     expect(daysBetween('2025-01-01', '2026-01-01')).toBe(365);
+  });
+
+  it('soma meses de calendario usando o ultimo dia em mes mais curto', () => {
+    expect(addMonths('2026-01-31', 1)).toBe('2026-02-28');
+    expect(addMonths('2028-01-31', 1)).toBe('2028-02-29');
+    expect(addMonths('2026-01-31', 2)).toBe('2026-03-31');
+    expect(addMonths('2026-03-31', 1)).toBe('2026-04-30');
+    expect(addMonths('2026-11-15', 2)).toBe('2027-01-15');
+    expect(addMonths('2026-05-10', 0)).toBe('2026-05-10');
   });
 
   it('formata datas das atividades com zero a esquerda', () => {

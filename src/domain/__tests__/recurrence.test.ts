@@ -1,7 +1,6 @@
 import type { Habit, Task } from '../../data/schema';
 import {
   computeActivities,
-  intervalDays,
   isTaskUpToDate,
   occurrences,
   occurrencesWithStatus,
@@ -19,15 +18,6 @@ function task(overrides: Partial<Task>): Task {
 }
 
 const NOW = new Date(2026, 10, 26, 15, 45);
-
-describe('intervalo', () => {
-  it('usa 30 dias fixos para mensal e zero para unica', () => {
-    expect(intervalDays('daily')).toBe(1);
-    expect(intervalDays('weekly')).toBe(7);
-    expect(intervalDays('monthly')).toBe(30);
-    expect(intervalDays('once')).toBe(0);
-  });
-});
 
 describe('occurrences', () => {
   it('diaria: uma por dia da criacao ate hoje', () => {
@@ -48,14 +38,24 @@ describe('occurrences', () => {
     ]);
   });
 
-  it('mensal: 30 dias fixos (criada em 31/01 vence 02/03, 01/04, 01/05, 31/05)', () => {
+  it('mensal: mes civil, no ultimo dia quando o mes e mais curto', () => {
     const now = new Date(2026, 5, 10);
     expect(occurrences(task({ repeat: 'monthly', createdAt: '2026-01-31' }), now)).toEqual([
       '2026-01-31',
-      '2026-03-02',
-      '2026-04-01',
-      '2026-05-01',
+      '2026-02-28',
+      '2026-03-31',
+      '2026-04-30',
       '2026-05-31',
+    ]);
+  });
+
+  it('mensal: mesmo dia todo mes, atravessando o ano', () => {
+    const now = new Date(2027, 1, 15);
+    expect(occurrences(task({ repeat: 'monthly', createdAt: '2026-11-15' }), now)).toEqual([
+      '2026-11-15',
+      '2026-12-15',
+      '2027-01-15',
+      '2027-02-15',
     ]);
   });
 

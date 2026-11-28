@@ -4,13 +4,17 @@ import {
   createEmptyData,
   mapLegacyRepeat,
   migrateLegacy,
+  convertMonthlyHistory,
   migrateLegacyToV1,
   upgradeStoredData,
   upgradeV1ToV2,
 } from '../migrations';
+import { addDays } from '../../domain/dates';
+import { isTaskUpToDate } from '../../domain/recurrence';
 import type { LegacyGoal, LegacyHabit } from '../legacy';
 
 const NOW = new Date(2026, 10, 26, 10, 30);
+const TODAY = '2026-11-26';
 
 // Dados no formato exato que o app antigo gravava.
 const legacyGoals: LegacyGoal[] = [
@@ -225,7 +229,7 @@ describe('upgradeV1ToV2', () => {
   const v1 = () => migrateLegacyToV1({ goals: legacyGoals, habits: legacyHabits }, NOW).data;
 
   it('junta repeticao desligada e "Nenhum" em tarefa unica', () => {
-    const v2 = upgradeV1ToV2(v1());
+    const v2 = upgradeV1ToV2(v1(), TODAY);
     expect(v2.schemaVersion).toBe(2);
     expect(v2.habits[0].tasks.map((t) => t.repeat)).toEqual([
       'daily',
@@ -237,23 +241,36 @@ describe('upgradeV1ToV2', () => {
   });
 
   it('tira done: se a tarefa esta em dia passa a vir do historico', () => {
-    const v2 = upgradeV1ToV2(v1());
+    const v2 = upgradeV1ToV2(v1(), TODAY);
     for (const task of v2.habits[0].tasks) expect(task).not.toHaveProperty('done');
   });
 
   it('deixa o historico em ordem e sem datas repetidas', () => {
     const before = v1();
     before.habits[0].tasks[0].history = ['2026-11-07', '2026-11-05', '2026-11-07', '2026-11-06'];
-    expect(upgradeV1ToV2(before).habits[0].tasks[0].history).toEqual([
+    expect(upgradeV1ToV2(before, TODAY).habits[0].tasks[0].history).toEqual([
       '2026-11-05',
       '2026-11-06',
       '2026-11-07',
     ]);
   });
 
+  it('converte o historico das tarefas mensais para o mes civil', () => {
+    const before = v1();
+    const monthly = before.habits[0].tasks[4];
+    monthly.createdAt = '2026-01-31';
+    monthly.history = ['2026-01-31', '2026-03-02', '2026-05-01'];
+    const daily = before.habits[0].tasks[0];
+    daily.history = ['2026-03-02', '2026-01-31'];
+
+    const v2 = upgradeV1ToV2(before, '2026-06-10');
+    expect(v2.habits[0].tasks[4].history).toEqual(['2026-01-31', '2026-02-28', '2026-04-30']);
+    expect(v2.habits[0].tasks[0].history).toEqual(['2026-01-31', '2026-03-02']);
+  });
+
   it('mantem metas, vinculos, ids e metadados', () => {
     const before = v1();
-    const v2 = upgradeV1ToV2(before);
+    const v2 = upgradeV1ToV2(before, TODAY);
     expect(v2.meta).toEqual(before.meta);
     expect(v2.goals).toEqual(before.goals);
     expect(v2.habits[0]).toMatchObject({ id: 'h1', title: 'Leitura', goalIds: ['g2'] });
@@ -263,8 +280,56 @@ describe('upgradeV1ToV2', () => {
   it('e deterministico e nao altera o v1 recebido', () => {
     const before = v1();
     const copy = structuredClone(before);
-    expect(upgradeV1ToV2(before)).toEqual(upgradeV1ToV2(copy));
+    expect(upgradeV1ToV2(before, TODAY)).toEqual(upgradeV1ToV2(copy, TODAY));
     expect(before).toEqual(copy);
+  });
+});
+
+describe('convertMonthlyHistory', () => {
+  // Grade antiga a partir de 31/01: 31/01, 02/03, 01/04, 01/05, 31/05, 30/06...
+  // Grade nova (mes civil):           31/01, 28/02, 31/03, 30/04, 31/05, 30/06...
+  it('cada ocorrencia nova herda o estado da antiga mais proxima', () => {
+    expect(
+      convertMonthlyHistory('2026-01-31', ['2026-01-31', '2026-03-02', '2026-05-01'], '2026-06-10'),
+    ).toEqual(['2026-01-31', '2026-02-28', '2026-04-30']);
+  });
+
+  it('tarefa toda em dia continua toda em dia, mesmo depois de anos', () => {
+    const created = '2023-05-11';
+    const today = '2026-11-26';
+    const oldGrid: string[] = [];
+    for (let j = 0; addDays(created, 30 * j) <= today; j++) oldGrid.push(addDays(created, 30 * j));
+
+    const converted = convertMonthlyHistory(created, oldGrid, today);
+    const task = { createdAt: created, repeat: 'monthly' as const, history: converted };
+    expect(isTaskUpToDate(task, new Date(2026, 10, 26, 12))).toBe(true);
+    expect(converted.every((date) => date <= today)).toBe(true);
+  });
+
+  it('tarefa abandonada continua sem nada marcado', () => {
+    expect(convertMonthlyHistory('2025-01-10', [], '2026-11-26')).toEqual([]);
+  });
+
+  it('nao usa ocorrencia antiga que ainda nao venceu', () => {
+    // Criada em 10/02/2024. Em 15/02/2027 a ultima antiga vencida e 25/01/2027; a
+    // seguinte (24/02/2027) ainda nao venceu. A nova de 10/02/2027 fica mais perto
+    // da que nao venceu, mas herda da de 25/01 (marcada).
+    const created = '2024-02-10';
+    const today = '2027-02-15';
+    const oldGrid: string[] = [];
+    for (let j = 0; addDays(created, 30 * j) <= today; j++) oldGrid.push(addDays(created, 30 * j));
+    expect(oldGrid.at(-1)).toBe('2027-01-25');
+
+    const converted = convertMonthlyHistory(created, oldGrid, today);
+    expect(converted.at(-1)).toBe('2027-02-10');
+    const task = { createdAt: created, repeat: 'monthly' as const, history: converted };
+    expect(isTaskUpToDate(task, new Date(2027, 1, 15, 12))).toBe(true);
+  });
+
+  it('mantem marcacoes fora da grade antiga e nao marca nada no futuro', () => {
+    expect(convertMonthlyHistory('2026-11-01', ['2026-11-01', '2026-11-03'], '2026-11-26')).toEqual(
+      ['2026-11-01', '2026-11-03'],
+    );
   });
 });
 
@@ -273,7 +338,10 @@ describe('migrateLegacy', () => {
     const { data, warnings } = migrateLegacy({ goals: legacyGoals, habits: legacyHabits }, NOW);
     expect(warnings).toEqual([]);
     expect(data).toEqual(
-      upgradeV1ToV2(migrateLegacyToV1({ goals: legacyGoals, habits: legacyHabits }, NOW).data),
+      upgradeV1ToV2(
+        migrateLegacyToV1({ goals: legacyGoals, habits: legacyHabits }, NOW).data,
+        TODAY,
+      ),
     );
   });
 });
@@ -281,31 +349,31 @@ describe('migrateLegacy', () => {
 describe('upgradeStoredData', () => {
   it('atualiza o v1 para o v2', () => {
     const before = migrateLegacyToV1({ goals: legacyGoals, habits: legacyHabits }, NOW).data;
-    expect(upgradeStoredData(JSON.parse(JSON.stringify(before)))).toEqual({
-      data: upgradeV1ToV2(before),
+    expect(upgradeStoredData(JSON.parse(JSON.stringify(before)), NOW)).toEqual({
+      data: upgradeV1ToV2(before, TODAY),
       upgraded: true,
     });
   });
 
   it('e idempotente: o v2 passa sem mudanca e sem upgrade', () => {
     const { data } = migrateLegacy({ goals: legacyGoals, habits: legacyHabits }, NOW);
-    const once = upgradeStoredData(JSON.parse(JSON.stringify(data)));
+    const once = upgradeStoredData(JSON.parse(JSON.stringify(data)), NOW);
     expect(once).toEqual({ data, upgraded: false });
-    expect(upgradeStoredData(once.data)).toEqual({ data, upgraded: false });
+    expect(upgradeStoredData(once.data, NOW)).toEqual({ data, upgraded: false });
   });
 
   it('recusa v1 invalido', () => {
     const bad = { ...migrateLegacyToV1({ goals: null, habits: null }, NOW).data, habits: [{}] };
-    expect(() => upgradeStoredData(bad)).toThrow(StoredFormatError);
+    expect(() => upgradeStoredData(bad, NOW)).toThrow(StoredFormatError);
   });
 
   it('recusa conteudo sem versao, de versao futura ou invalido', () => {
-    expect(() => upgradeStoredData([])).toThrow(StoredFormatError);
-    expect(() => upgradeStoredData({ goals: [] })).toThrow(StoredFormatError);
-    expect(() => upgradeStoredData({ ...createEmptyData(NOW), schemaVersion: 99 })).toThrow(
+    expect(() => upgradeStoredData([], NOW)).toThrow(StoredFormatError);
+    expect(() => upgradeStoredData({ goals: [] }, NOW)).toThrow(StoredFormatError);
+    expect(() => upgradeStoredData({ ...createEmptyData(NOW), schemaVersion: 99 }, NOW)).toThrow(
       /versao mais nova/,
     );
-    expect(() => upgradeStoredData({ ...createEmptyData(NOW), goals: [{ id: 1 }] })).toThrow(
+    expect(() => upgradeStoredData({ ...createEmptyData(NOW), goals: [{ id: 1 }] }, NOW)).toThrow(
       StoredFormatError,
     );
   });
