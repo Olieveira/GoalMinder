@@ -443,6 +443,7 @@ export default function Habits() {
 
       {modal.current && (
         <ModalMessage
+          key={modal.current.id}
           hide={modal.hide}
           yes={modal.current.yes}
           title={modal.current.title}

@@ -32,6 +32,7 @@ export default function GoalForm() {
 
       {message && (
         <ModalMessage
+          key={message.id}
           hide={hideMessage}
           yes={message.yes}
           title={message.title}

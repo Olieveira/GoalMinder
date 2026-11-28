@@ -27,6 +27,7 @@ import { useNavigation, useRouter } from 'expo-router';
 import { useGoals } from '../../hooks/useAppData';
 import { formatDateBR } from '../../domain/dates';
 import { useGoalActions } from '../../hooks/useGoalActions';
+import { MESSAGES } from '../../domain/messages';
 import { useFlashMessage, useMessageModal } from '../../hooks/useMessageModal';
 import { Feather } from '@expo/vector-icons';
 import { RFPercentage } from 'react-native-responsive-fontsize';
@@ -76,12 +77,8 @@ export default function Goals() {
 
     await goalActions.removeAll();
 
-    modal.hide(); // esconde a mensagem de confirmação de exclusão
-
-    setTimeout(
-      () => showInfo('SUCESSO', 'Todas as metas foram excluídas com sucesso!', 'success'),
-      100,
-    );
+    // a mensagem de sucesso substitui a de confirmação (o modal remonta pela key)
+    modal.show(MESSAGES.goalsDeletedAll);
   }
 
   /**
@@ -276,6 +273,7 @@ export default function Goals() {
       </CenterAdvice>
       {modal.current && (
         <ModalMessage
+          key={modal.current.id}
           hide={modal.hide}
           yes={modal.current.yes}
           title={modal.current.title}

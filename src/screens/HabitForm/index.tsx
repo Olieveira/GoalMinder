@@ -42,6 +42,7 @@ export default function HabitForm() {
 
       {message && (
         <ModalMessage
+          key={message.id}
           hide={hideMessage}
           yes={message.yes}
           title={message.title}
