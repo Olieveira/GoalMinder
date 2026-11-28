@@ -7,6 +7,7 @@ const daily: Task = {
   repeat: 'daily',
   history: [],
   createdAt: '2026-11-25',
+  startsOn: '2026-11-25',
 };
 
 describe('marcacao (Home e aba Habitos)', () => {

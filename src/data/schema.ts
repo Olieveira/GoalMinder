@@ -89,6 +89,11 @@ export const taskSchema = z.object({
   /** Datas marcadas como feitas, em ordem e sem repeticao. */
   history: dateSetSchema,
   createdAt: isoDateSchema,
+  /**
+   * Inicio da grade de ocorrencias: a data de criacao, ou o dia em que a
+   * repeticao foi trocada pela ultima vez. Nada antes disso e cobrado.
+   */
+  startsOn: isoDateSchema,
 });
 export type Task = z.infer<typeof taskSchema>;
 

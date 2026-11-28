@@ -32,6 +32,7 @@ const data: AppData = {
           repeat: 'once',
           history: ['2026-11-05'],
           createdAt: '2026-11-05',
+          startsOn: '2026-11-05',
         },
       ],
     },

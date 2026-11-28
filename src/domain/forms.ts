@@ -71,14 +71,27 @@ export function createHabit(input: HabitInput, id: string, today: IsoDate): Habi
 }
 
 /**
- * Edicao: troca nome, vinculos e tarefas. Tarefa com repeticao alterada mantem a
- * data de criacao e o historico.
+ * Tarefa cuja repeticao mudou recomeca no dia da troca: a grade nova vale a
+ * partir de hoje e nada antes disso e cobrado. O historico e a data de criacao
+ * ficam guardados.
  */
-export function applyHabitEdit(habit: Habit, input: HabitInput): Habit {
-  return { ...habit, title: input.title, goalIds: input.goalIds, tasks: input.tasks };
+function restartIfRepeatChanged(task: Task, previous: Task | undefined, today: IsoDate): Task {
+  if (!previous || previous.repeat === task.repeat) return task;
+  return { ...task, startsOn: today };
+}
+
+/** Edicao: troca nome, vinculos e tarefas. */
+export function applyHabitEdit(habit: Habit, input: HabitInput, today: IsoDate): Habit {
+  const previous = new Map(habit.tasks.map((task) => [task.id, task]));
+  return {
+    ...habit,
+    title: input.title,
+    goalIds: input.goalIds,
+    tasks: input.tasks.map((task) => restartIfRepeatChanged(task, previous.get(task.id), today)),
+  };
 }
 
 /** Tarefa nova do formulario: sem titulo, unica, criada hoje. */
 export function newTask(id: string, today: IsoDate): Task {
-  return { id, title: '', repeat: 'once', history: [], createdAt: today };
+  return { id, title: '', repeat: 'once', history: [], createdAt: today, startsOn: today };
 }

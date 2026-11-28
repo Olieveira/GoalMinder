@@ -93,7 +93,7 @@ export default function Habits() {
   }
 
   /**
-   * Marca a tarefa: tarefa única marca direto na data de criação; com repetição
+   * Marca a tarefa: tarefa única marca direto na sua data; com repetição
    * abre a lista de datas.
    *
    * @param {object} habito Hábito da tarefa.
@@ -104,7 +104,7 @@ export default function Habits() {
 
     if (marksDirectly(task.repeat)) {
       animate();
-      habitActions.toggleMark(habito.id, task.id, task.createdAt);
+      habitActions.toggleMark(habito.id, task.id, task.startsOn);
     } else {
       // como no app antigo, o mesmo toque abre ou fecha a lista de datas
       setCheckDialog((current) =>

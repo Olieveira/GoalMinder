@@ -20,18 +20,18 @@ function nthOccurrence(start: IsoDate, repeat: Exclude<Repeat, 'once'>, k: numbe
 
 /**
  * Datas em que a tarefa deveria ter sido feita ate hoje, contadas em dias de
- * calendario a partir da criacao (sem efeito de horario de verao). Mensal segue
- * o mes civil, no mesmo dia (ou no ultimo dia, em mes mais curto). Tarefa com
- * criacao no futuro ainda nao tem nenhuma.
+ * calendario a partir de `startsOn` (sem efeito de horario de verao). Mensal
+ * segue o mes civil, no mesmo dia (ou no ultimo dia, em mes mais curto). Tarefa
+ * que so comeca no futuro ainda nao tem nenhuma.
  */
-export function occurrences(task: Pick<Task, 'createdAt' | 'repeat'>, now: Date): IsoDate[] {
+export function occurrences(task: Pick<Task, 'startsOn' | 'repeat'>, now: Date): IsoDate[] {
   const today = toIsoDate(now);
-  if (task.createdAt > today) return [];
-  if (task.repeat === 'once') return [task.createdAt];
+  if (task.startsOn > today) return [];
+  if (task.repeat === 'once') return [task.startsOn];
 
   const dates: IsoDate[] = [];
   for (let k = 0; ; k++) {
-    const date = nthOccurrence(task.createdAt, task.repeat, k);
+    const date = nthOccurrence(task.startsOn, task.repeat, k);
     if (date > today) return dates;
     dates.push(date);
   }
@@ -41,7 +41,7 @@ export type Occurrence = { date: IsoDate; done: boolean };
 
 /** Ocorrencias com a indicacao de marcadas, como a lista de datas da aba Habitos. */
 export function occurrencesWithStatus(
-  task: Pick<Task, 'createdAt' | 'repeat' | 'history'>,
+  task: Pick<Task, 'startsOn' | 'repeat' | 'history'>,
   now: Date,
 ): Occurrence[] {
   return occurrences(task, now).map((date) => ({ date, done: task.history.includes(date) }));
@@ -49,7 +49,7 @@ export function occurrencesWithStatus(
 
 /** Tarefa em dia: todas as ocorrencias ate hoje estao marcadas. */
 export function isTaskUpToDate(
-  task: Pick<Task, 'createdAt' | 'repeat' | 'history'>,
+  task: Pick<Task, 'startsOn' | 'repeat' | 'history'>,
   now: Date,
 ): boolean {
   return occurrencesWithStatus(task, now).every((item) => item.done);

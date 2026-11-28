@@ -16,6 +16,7 @@ import {
   hasRepeat,
   repeatLabel,
 } from '../labels';
+import { occurrences } from '../recurrence';
 import { MESSAGES } from '../messages';
 
 describe('formulario de meta', () => {
@@ -78,27 +79,66 @@ describe('formulario de habito', () => {
     expect(isHabitEditValid({ ...input, title: '' })).toBe(false);
   });
 
-  it('edicao mantem data de criacao e historico de tarefa com repeticao alterada', () => {
+  describe('edicao com repeticao alterada', () => {
     const old: Task = {
       ...task('Ler'),
-      repeat: 'daily',
-      history: ['2026-11-20'],
-      createdAt: '2026-11-01',
+      repeat: 'monthly',
+      history: ['2026-10-01', '2026-11-01'],
+      createdAt: '2026-10-01',
+      startsOn: '2026-10-01',
     };
     const habit: Habit = {
       id: 'h',
       title: 'A',
-      createdAt: '2026-11-01',
+      createdAt: '2026-10-01',
       goalIds: ['g'],
-      tasks: [old],
+      tasks: [old, { ...task('Outra'), startsOn: '2026-10-01' }],
     };
-    const changed = { ...old, repeat: 'weekly' as const };
-    expect(applyHabitEdit(habit, { title: 'B', goalIds: [], tasks: [changed] })).toEqual({
-      id: 'h',
-      title: 'B',
-      createdAt: '2026-11-01',
-      goalIds: [],
-      tasks: [{ ...old, repeat: 'weekly' }],
+
+    it('recomeca a grade no dia da troca e guarda historico e criacao', () => {
+      const changed = { ...old, repeat: 'daily' as const };
+      const edited = applyHabitEdit(
+        habit,
+        { title: 'B', goalIds: [], tasks: [changed, habit.tasks[1]] },
+        '2026-11-26',
+      );
+      expect(edited).toEqual({
+        id: 'h',
+        title: 'B',
+        createdAt: '2026-10-01',
+        goalIds: [],
+        tasks: [{ ...old, repeat: 'daily', startsOn: '2026-11-26' }, habit.tasks[1]],
+      });
+    });
+
+    it('marcacoes antigas nao voltam como atrasadas', () => {
+      const changed = { ...old, repeat: 'daily' as const };
+      const [task0] = applyHabitEdit(
+        habit,
+        { title: 'A', goalIds: [], tasks: [changed] },
+        '2026-11-26',
+      ).tasks;
+      expect(occurrences(task0, new Date(2026, 10, 26, 12))).toEqual(['2026-11-26']);
+    });
+
+    it('sem troca de repeticao a grade continua onde estava', () => {
+      const renamed = { ...old, title: 'Ler mais' };
+      const edited = applyHabitEdit(
+        habit,
+        { title: 'A', goalIds: [], tasks: [renamed] },
+        '2026-11-26',
+      );
+      expect(edited.tasks[0]).toEqual(renamed);
+    });
+
+    it('tarefa nova na edicao comeca no dia em que foi criada', () => {
+      const added = newTask('n', '2026-11-26');
+      const edited = applyHabitEdit(
+        habit,
+        { title: 'A', goalIds: [], tasks: [old, { ...added, repeat: 'weekly' }] },
+        '2026-11-30',
+      );
+      expect(edited.tasks[1].startsOn).toBe('2026-11-26');
     });
   });
 
@@ -109,6 +149,7 @@ describe('formulario de habito', () => {
       repeat: 'once',
       history: [],
       createdAt: '2026-11-26',
+      startsOn: '2026-11-26',
     });
   });
 });

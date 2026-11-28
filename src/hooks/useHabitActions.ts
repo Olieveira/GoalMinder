@@ -23,7 +23,7 @@ export function useHabitActions() {
         store.update((data) => ({
           ...data,
           habits: data.habits.map((habit) =>
-            habit.id === id ? applyHabitEdit(habit, input) : habit,
+            habit.id === id ? applyHabitEdit(habit, input, toIsoDate(new Date())) : habit,
           ),
         })),
 

@@ -240,6 +240,11 @@ describe('upgradeV1ToV2', () => {
     ]);
   });
 
+  it('comeca a grade (startsOn) na data de criacao', () => {
+    const v2 = upgradeV1ToV2(v1(), TODAY);
+    for (const task of v2.habits[0].tasks) expect(task.startsOn).toBe(task.createdAt);
+  });
+
   it('tira done: se a tarefa esta em dia passa a vir do historico', () => {
     const v2 = upgradeV1ToV2(v1(), TODAY);
     for (const task of v2.habits[0].tasks) expect(task).not.toHaveProperty('done');
@@ -301,7 +306,7 @@ describe('convertMonthlyHistory', () => {
     for (let j = 0; addDays(created, 30 * j) <= today; j++) oldGrid.push(addDays(created, 30 * j));
 
     const converted = convertMonthlyHistory(created, oldGrid, today);
-    const task = { createdAt: created, repeat: 'monthly' as const, history: converted };
+    const task = { startsOn: created, repeat: 'monthly' as const, history: converted };
     expect(isTaskUpToDate(task, new Date(2026, 10, 26, 12))).toBe(true);
     expect(converted.every((date) => date <= today)).toBe(true);
   });
@@ -322,7 +327,7 @@ describe('convertMonthlyHistory', () => {
 
     const converted = convertMonthlyHistory(created, oldGrid, today);
     expect(converted.at(-1)).toBe('2027-02-10');
-    const task = { createdAt: created, repeat: 'monthly' as const, history: converted };
+    const task = { startsOn: created, repeat: 'monthly' as const, history: converted };
     expect(isTaskUpToDate(task, new Date(2027, 1, 15, 12))).toBe(true);
   });
 

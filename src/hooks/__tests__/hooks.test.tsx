@@ -243,6 +243,7 @@ describe('formulario de habito', () => {
           repeat: 'daily',
           history: [],
           createdAt: '2026-11-26',
+          startsOn: '2026-11-26',
         },
       ],
     });

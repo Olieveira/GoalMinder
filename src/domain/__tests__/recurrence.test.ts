@@ -6,8 +6,11 @@ import {
   occurrencesWithStatus,
 } from '../recurrence';
 
+/** Sem `startsOn` explicito, a grade comeca na data de criacao. */
 function task(overrides: Partial<Task>): Task {
+  const createdAt = overrides.createdAt ?? '2026-11-20';
   return {
+    startsOn: createdAt,
     id: 't',
     title: 'Tarefa',
     repeat: 'daily',
@@ -83,6 +86,13 @@ describe('occurrencesWithStatus', () => {
       { date: '2026-11-25', done: true },
       { date: '2026-11-26', done: false },
     ]);
+  });
+});
+
+describe('inicio da grade', () => {
+  it('conta a partir de startsOn, nao da criacao', () => {
+    const t = task({ createdAt: '2026-01-01', startsOn: '2026-11-25' });
+    expect(occurrences(t, NOW)).toEqual(['2026-11-25', '2026-11-26']);
   });
 });
 
