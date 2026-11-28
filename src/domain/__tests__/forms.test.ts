@@ -15,6 +15,7 @@ import {
   formRepeatSelectedLabel,
   hasRepeat,
   repeatLabel,
+  TAB_TITLES,
 } from '../labels';
 import { occurrences } from '../recurrence';
 import { MESSAGES } from '../messages';
@@ -209,6 +210,12 @@ describe('textos de repeticao', () => {
     expect(formRepeatSelectedLabel('once')).toBe('Selecione');
     expect(formRepeatSelectedLabel('monthly')).toBe('Mensal');
     expect(REPEAT_OPTIONS.map((o) => o.label)).toEqual(['Diário', 'Semanal', 'Mensal']);
+  });
+});
+
+describe('abas', () => {
+  it('cada aba tem o proprio titulo', () => {
+    expect(TAB_TITLES).toEqual({ index: 'HOME', goals: 'METAS', habits: 'HÁBITOS' });
   });
 });
 

@@ -35,3 +35,6 @@ export function formRepeatEnabled(repeat: Repeat): boolean {
 export function formRepeatSelectedLabel(repeat: Repeat): string {
   return repeat === 'once' ? 'Selecione' : LABELS[repeat];
 }
+
+/** Titulo de cada aba (no web vira o titulo da pagina). */
+export const TAB_TITLES = { index: 'HOME', goals: 'METAS', habits: 'HÁBITOS' } as const;

@@ -2,21 +2,18 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router/js-tabs';
 import { Platform } from 'react-native';
 
+import { TAB_TITLES as TITLES } from '../../src/domain/labels';
 import THEME from '../../src/theme';
 
-const TITLES: Record<string, string> = { index: 'HOME', goals: 'METAS', habits: 'METAS' };
-
-/**
- * As tres abas, com as mesmas opcoes de antes (inclusive o titulo "METAS" na
- * aba Habitos, que aparece no titulo da pagina no web).
- */
+/** As tres abas. O titulo aparece no titulo da pagina no web. */
 export default function TabsLayout() {
   return (
     <Tabs
       // No web o React Navigation usava o titulo da aba focada como titulo da pagina.
       screenListeners={({ route }) => ({
         focus: () => {
-          if (Platform.OS === 'web') document.title = TITLES[route.name] ?? route.name;
+          if (Platform.OS === 'web')
+            document.title = TITLES[route.name as keyof typeof TITLES] ?? route.name;
         },
       })}
       screenOptions={{
