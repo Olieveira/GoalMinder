@@ -1,0 +1,201 @@
+import type { Habit, Task } from '../../data/schema';
+import {
+  computeActivities,
+  diffDays,
+  intervalDays,
+  occurrences,
+  occurrencesWithStatus,
+} from '../recurrence';
+
+function task(overrides: Partial<Task>): Task {
+  return {
+    id: 't',
+    title: 'Tarefa',
+    repeat: 'daily',
+    done: false,
+    history: [],
+    createdAt: '2026-11-20',
+    ...overrides,
+  };
+}
+
+const NOW = new Date(2026, 10, 26, 15, 45);
+
+describe('intervalo e diferenca', () => {
+  it('usa 30 dias fixos para mensal e zero para unica', () => {
+    expect(intervalDays('daily')).toBe(1);
+    expect(intervalDays('weekly')).toBe(7);
+    expect(intervalDays('monthly')).toBe(30);
+    expect(intervalDays('none')).toBe(0);
+    expect(intervalDays('off')).toBe(0);
+  });
+
+  it('ignora o sinal da diferenca (Math.abs)', () => {
+    const a = new Date(2026, 0, 1);
+    const b = new Date(2026, 0, 11);
+    expect(diffDays(a, b)).toBe(10);
+    expect(diffDays(b, a)).toBe(10);
+  });
+});
+
+describe('occurrences', () => {
+  it('diaria: uma por dia da criacao ate hoje', () => {
+    expect(occurrences(task({ createdAt: '2026-11-23' }), NOW)).toEqual([
+      '2026-11-23',
+      '2026-11-24',
+      '2026-11-25',
+      '2026-11-26',
+    ]);
+  });
+
+  it('semanal: a cada 7 dias, incluindo a da criacao', () => {
+    expect(occurrences(task({ repeat: 'weekly', createdAt: '2026-11-05' }), NOW)).toEqual([
+      '2026-11-05',
+      '2026-11-12',
+      '2026-11-19',
+      '2026-11-26',
+    ]);
+  });
+
+  it('mensal: 30 dias fixos (criada em 31/01 vence 02/03, 01/04, 01/05, 31/05)', () => {
+    const now = new Date(2026, 5, 10);
+    expect(occurrences(task({ repeat: 'monthly', createdAt: '2026-01-31' }), now)).toEqual([
+      '2026-01-31',
+      '2026-03-02',
+      '2026-04-01',
+      '2026-05-01',
+      '2026-05-31',
+    ]);
+  });
+
+  it('unica (none e off): so a data de criacao, mesmo no passado', () => {
+    expect(occurrences(task({ repeat: 'none', createdAt: '2026-01-01' }), NOW)).toEqual([
+      '2026-01-01',
+    ]);
+    expect(occurrences(task({ repeat: 'off', createdAt: '2026-01-01' }), NOW)).toEqual([
+      '2026-01-01',
+    ]);
+  });
+
+  it('criada no futuro gera ocorrencias para frente (efeito do Math.abs)', () => {
+    expect(occurrences(task({ createdAt: '2026-11-28' }), NOW)).toEqual([
+      '2026-11-28',
+      '2026-11-29',
+      '2026-11-30',
+    ]);
+  });
+
+  it('diaria desde 2023 gera mais de mil ocorrencias', () => {
+    expect(occurrences(task({ createdAt: '2023-05-11' }), NOW)).toHaveLength(1296);
+  });
+});
+
+describe('occurrencesWithStatus', () => {
+  it('marca as datas presentes no historico', () => {
+    const t = task({ createdAt: '2026-11-24', history: ['2026-11-25'] });
+    expect(occurrencesWithStatus(t, NOW)).toEqual([
+      { date: '2026-11-24', done: false },
+      { date: '2026-11-25', done: true },
+      { date: '2026-11-26', done: false },
+    ]);
+  });
+});
+
+describe('computeActivities', () => {
+  const habits: Habit[] = [
+    {
+      id: 'h1',
+      title: 'Leitura',
+      createdAt: '2026-11-20',
+      goalIds: [],
+      tasks: [
+        task({ id: 'h1:0', title: 'Ler', createdAt: '2026-11-24', history: ['2026-11-25'] }),
+        task({ id: 'h1:1', title: 'Comprar', repeat: 'off', createdAt: '2026-11-26' }),
+        task({
+          id: 'h1:2',
+          title: 'Feito',
+          repeat: 'none',
+          createdAt: '2026-11-01',
+          history: ['2026-11-01'],
+        }),
+      ],
+    },
+    { id: 'h2', title: 'Vazio', createdAt: '2026-11-20', goalIds: [], tasks: [] },
+    {
+      id: 'h3',
+      title: 'Agua',
+      createdAt: '2026-11-20',
+      goalIds: [],
+      tasks: [task({ id: 'h3:0', title: 'Beber', repeat: 'weekly', createdAt: '2026-11-12' })],
+    },
+  ];
+
+  it('separa atrasadas e de hoje, agrupando por habito e tarefa', () => {
+    expect(computeActivities(habits, NOW)).toEqual({
+      late: [
+        {
+          habitId: 'h1',
+          habitTitle: 'Leitura',
+          tasks: [
+            { taskId: 'h1:0', taskIndex: 0, title: 'Ler', repeat: 'daily', dates: ['2026-11-24'] },
+          ],
+        },
+        {
+          habitId: 'h3',
+          habitTitle: 'Agua',
+          tasks: [
+            {
+              taskId: 'h3:0',
+              taskIndex: 0,
+              title: 'Beber',
+              repeat: 'weekly',
+              dates: ['2026-11-12', '2026-11-19'],
+            },
+          ],
+        },
+      ],
+      pending: [
+        {
+          habitId: 'h1',
+          habitTitle: 'Leitura',
+          tasks: [
+            { taskId: 'h1:0', taskIndex: 0, title: 'Ler', repeat: 'daily', dates: ['2026-11-26'] },
+            {
+              taskId: 'h1:1',
+              taskIndex: 1,
+              title: 'Comprar',
+              repeat: 'off',
+              dates: ['2026-11-26'],
+            },
+          ],
+        },
+        {
+          habitId: 'h3',
+          habitTitle: 'Agua',
+          tasks: [
+            {
+              taskId: 'h3:0',
+              taskIndex: 0,
+              title: 'Beber',
+              repeat: 'weekly',
+              dates: ['2026-11-26'],
+            },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('coloca datas futuras em atrasadas', () => {
+    const future: Habit[] = [
+      { ...habits[1], tasks: [task({ id: 'f', repeat: 'off', createdAt: '2026-12-01' })] },
+    ];
+    const { late, pending } = computeActivities(future, NOW);
+    expect(late[0].tasks[0].dates).toEqual(['2026-12-01']);
+    expect(pending).toEqual([]);
+  });
+
+  it('sem nada pendente devolve listas vazias', () => {
+    expect(computeActivities([habits[1]], NOW)).toEqual({ late: [], pending: [] });
+  });
+});

@@ -27,7 +27,13 @@
           "resizeMode": "contain",
           "backgroundColor": "#00899c"
         }
-      ]
-    ]
+      ],
+      "expo-router",
+      "expo-sharing"
+    ],
+    "scheme": "goalminder",
+    "experiments": {
+      "typedRoutes": true
+    }
   }
 }

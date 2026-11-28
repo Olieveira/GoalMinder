@@ -17,7 +17,7 @@ import { Feather } from '@expo/vector-icons';
 import THEME from '../../theme';
 import { useState } from 'react';
 import { LayoutAnimation } from 'react-native';
-import { useEffect } from 'react';
+import { REPEAT_OPTIONS, formRepeatEnabled, formRepeatSelectedLabel } from '../../domain/labels';
 import { RFPercentage } from 'react-native-responsive-fontsize';
 
 /**
@@ -42,33 +42,27 @@ export default function ShowChecks({
   onSelectValue,
   onDeleteCheck,
 }) {
-  const [repeat, setRepeat] = useState(false);
+  // chave "Repetições" ligada/desligada (qualquer valor diferente de 'off' liga)
+  const [repeat, setRepeat] = useState(() => formRepeatEnabled(item.repeat));
 
   // states que armazenam se as opções de repetição esta expandida e se possui alguma selecionada.
   const [showingOptionsRepeat, setShowingOptionsRepeat] = useState(false);
-  const [selectedValueRepeat, setSelectedValueRepeat] = useState('Selecione');
+  const [selectedValueRepeat, setSelectedValueRepeat] = useState(() =>
+    formRepeatSelectedLabel(item.repeat),
+  );
 
   // define se o display do check esta expandido ou não
   const [expandChecksDisplay, setExpandCheckDisplay] = useState(false);
 
-  // opções da lista de opções de repetição da atividade
-  const repeatOptions = ['Diário', 'Semanal', 'Mensal', 'Nenhum'];
-
-  // executado ao iniciar o componente
-  useEffect(() => {
-    item.repeat != false && setSelectedValueRepeat(item.repeat);
-    setRepeat(item.repeat);
-  }, []);
-
   /**
    * Handle chamda quando uma opção da lista de opções é selecionada.
    *
-   * @param {string} repeat valor selecionado
+   * @param {{ value: string, label: string }} option opção selecionada
    */
-  function handleSelectValue(repeat) {
-    if (repeat !== undefined) {
-      setSelectedValueRepeat(repeat);
-      onSelectValue(repeat);
+  function handleSelectValue(option) {
+    if (option !== undefined) {
+      setSelectedValueRepeat(option.label);
+      onSelectValue(option.value);
       setShowingOptionsRepeat(!showingOptionsRepeat);
     }
   }
@@ -91,7 +85,7 @@ export default function ShowChecks({
     if (opt == 'repeat') {
       setRepeat(!repeat);
       setSelectedValueRepeat('Selecione');
-      onSelectValue(false);
+      onSelectValue('off');
       setShowingOptionsRepeat(false);
     }
   }
@@ -181,9 +175,9 @@ export default function ShowChecks({
                     </SimpleHorizontalView>
                     {showingOptionsRepeat && (
                       <OptionView animation={'fadeIn'} delay={80}>
-                        {repeatOptions.map((item, index) => (
-                          <OptionText key={index} onPress={() => handleSelectValue(item)}>
-                            {item}
+                        {REPEAT_OPTIONS.map((option, index) => (
+                          <OptionText key={index} onPress={() => handleSelectValue(option)}>
+                            {option.label}
                           </OptionText>
                         ))}
                       </OptionView>

@@ -19,10 +19,12 @@ import { Feather } from '@expo/vector-icons';
 import THEME from '../../theme';
 import { useEffect, useState } from 'react';
 import { LayoutAnimation } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useLinkedGoals } from '../../hooks/useActivities';
+import { formatCreatedAtLegacy } from '../../domain/dates';
+import { habitListHasRepeat, habitListRepeatLabel } from '../../domain/labels';
 import { RFPercentage } from 'react-native-responsive-fontsize';
 import { View } from 'react-native-animatable';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation } from 'expo-router';
 
 /**
  * Retorna componente para exibição do hábitos
@@ -41,50 +43,19 @@ export default function ShowHabits({ item, handleEdit, handleDelete, handleChang
   const [expandGoalsDisplay, setExpandGoalsDisplay] = useState(false);
   const [expandChecksDisplay, setExpandCheckDisplay] = useState(false);
 
-  const [linkedGoals, setLinkedGoals] = useState([]); // Informações das metas vinculadas
+  const linkedGoals = useLinkedGoals(item); // metas vinculadas
 
   const navigation = useNavigation();
 
-  // Atualiza as informações e fecha as views expansivas quando a tela é focada
+  // Fecha as views expansivas quando a tela é focada
   useEffect(() => {
-    const reset = navigation.addListener('focus', async () => {
+    const reset = navigation.addListener('focus', () => {
       setExpandCheckDisplay(false);
       setExpandGoalsDisplay(false);
-      await fetchGoalsLinked();
     });
 
     return reset;
   }, [navigation]);
-
-  // executado ao abrir a tela
-  useEffect(() => {
-    fetchGoalsLinked();
-  }, []);
-
-  /**
-   * Busca as metas vinculadas
-   */
-  async function fetchGoalsLinked() {
-    LayoutAnimation.configureNext({
-      duration: 3000,
-    });
-
-    const response = await AsyncStorage.getItem('@goalsmanagement:goals');
-
-    if (response) {
-      const data = JSON.parse(response);
-      const linkeds = data.map((goal) => {
-        if (item.linked.includes(goal.id)) {
-          return {
-            goal: goal.goal,
-            time: goal.time,
-            createdAt: goal.createdAt,
-          };
-        }
-      });
-      setLinkedGoals(linkeds.filter((linked) => linked !== undefined));
-    }
-  }
 
   /**
    * Expande a view das metas vinculadas
@@ -127,7 +98,7 @@ export default function ShowHabits({ item, handleEdit, handleDelete, handleChang
         <HorizontalView>
           <FrameDataView>
             <HorizontalView style={{ justifyContent: 'center' }}>
-              <FrameLabel>{item.habit}</FrameLabel>
+              <FrameLabel>{item.title}</FrameLabel>
             </HorizontalView>
           </FrameDataView>
         </HorizontalView>
@@ -164,7 +135,7 @@ export default function ShowHabits({ item, handleEdit, handleDelete, handleChang
                       }}
                     >
                       <Feather name="target" size={20} color={THEME.COLORS.ALERT900} />
-                      <FrameLabel>{item.goal}</FrameLabel>
+                      <FrameLabel>{item.title}</FrameLabel>
                     </SimpleView>
 
                     <SimpleHorizontalView
@@ -178,11 +149,11 @@ export default function ShowHabits({ item, handleEdit, handleDelete, handleChang
                     >
                       <SimpleView>
                         <Feather name="watch" size={20} color={THEME.COLORS.ALERT900} />
-                        <FrameLabel>{item.time}</FrameLabel>
+                        <FrameLabel>{item.deadline}</FrameLabel>
                       </SimpleView>
                       <SimpleView>
                         <Feather name="calendar" size={20} color={THEME.COLORS.ALERT900} />
-                        <FrameLabel>{item.createdAt}</FrameLabel>
+                        <FrameLabel>{formatCreatedAtLegacy(item.createdAt)}</FrameLabel>
                       </SimpleView>
                     </SimpleHorizontalView>
                   </MultiplyItensView>
@@ -191,7 +162,7 @@ export default function ShowHabits({ item, handleEdit, handleDelete, handleChang
           </HorizontalView>
         )}
 
-        {item.checklists.length > 0 && (
+        {item.tasks.length > 0 && (
           <HorizontalView>
             <FrameDataView
               style={{
@@ -217,7 +188,7 @@ export default function ShowHabits({ item, handleEdit, handleDelete, handleChang
                 />
               </HorizontalView>
               {expandChecksDisplay &&
-                item.checklists.map((check, index) => (
+                item.tasks.map((check, index) => (
                   <CheckValues key={index} animation={'fadeIn'}>
                     <CheckHeaders>
                       <HeaderLabel>{check.title}</HeaderLabel>
@@ -240,15 +211,9 @@ export default function ShowHabits({ item, handleEdit, handleDelete, handleChang
 
                     <CheckHorizontalView>
                       <CheckVerticalView>
-                        <HeaderLabel>
-                          {check.repeat != false && check.repeat != 'Nenhum'
-                            ? check.repeat
-                            : 'Desativado'}
-                        </HeaderLabel>
+                        <HeaderLabel>{habitListRepeatLabel(check.repeat)}</HeaderLabel>
                         <Feather
-                          name={
-                            check.repeat != false && check.repeat != 'Nenhum' ? 'repeat' : 'shuffle'
-                          }
+                          name={habitListHasRepeat(check.repeat) ? 'repeat' : 'shuffle'}
                           size={20}
                           color={THEME.COLORS.ALERT900}
                         />

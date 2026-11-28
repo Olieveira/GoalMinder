@@ -51,25 +51,32 @@ import {
 } from './styles';
 import { useEffect } from 'react';
 import THEME from '../../theme';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import bg from '../../assets/background.png';
 import { RFPercentage } from 'react-native-responsive-fontsize';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useActivities } from '../../hooks/useActivities';
+import { useFocusNow } from '../../hooks/useFocusNow';
+import { useHabitActions } from '../../hooks/useHabitActions';
+import { formatDateBR } from '../../domain/dates';
+import { homeRepeatLabel } from '../../domain/labels';
+import BackupShortcut from '../../components/BackupShortcut';
 import { useState } from 'react';
 import { LayoutAnimation } from 'react-native';
 
 export default function Home() {
-  // array que armazena objetos referente aos CheckBox's pendentes
-  const [checksToday, setChecksToday] = useState([]);
-  // array que armazena objetos referente aos CheckBox's atrasados
-  const [checksLate, setChecksLate] = useState([]);
+  // data atual, renovada a cada foco: as atividades sao recalculadas a partir dela
+  const now = useFocusNow();
+  // atividades atrasadas e pendentes, agrupadas por habito e tarefa
+  const { late: checksLate, pending: checksToday } = useActivities(now);
+  const { markFromHome } = useHabitActions();
   const [showing, setShowing] = useState();
   // states para controlar a expansão dos componentes
   const [latesShowing, setLatesShowing] = useState([-1, -1]);
   const [pendingShowing, setPendingShowing] = useState([-1, -1]);
   // navegação entre telas
   const navigation = useNavigation();
+  const router = useRouter();
 
   // restaura os states quando é desfocada
   useEffect(() => {
@@ -81,185 +88,6 @@ export default function Home() {
 
     return reset;
   }, [navigation]);
-
-  // atualiza a tela quando é focada
-  useEffect(() => {
-    const reset = navigation.addListener('focus', () => {
-      adjustChecks();
-    });
-
-    return reset;
-  }, [navigation]);
-
-  // busca informações quando a tela é aberta pela primeira vez
-  useEffect(() => {
-    adjustChecks();
-  }, []);
-
-  /**
-   * Realiza os cálculos de data dos checkBox's e atribui para os respectivos states
-   *
-   * @returns {void}
-   */
-  async function adjustChecks() {
-    const response = await AsyncStorage.getItem('@goalsmanagement:habits');
-    const data = response ? JSON.parse(response) : [];
-
-    /**
-     * Calcula diferença entre duas datas
-     *
-     * @param {object} date1 Objeto de data  
-     * @param {object} date2 Objeto de data
-     *
-     * @returns {number} Diferença entre as duas datas
-     */
-    const calcDiferenca = (date1, date2) => {
-      const day = 24 * 60 * 60 * 1000; // 1 dia em milissegundos
-      const diferenca = Math.abs(date1 - date2); // diferença em milissegundos
-
-      return Math.round(diferenca / day);
-    };
-
-    /**
-     * Agrupa os itens do array por hábitos e checkLists
-     *
-     * @param {Array} array Array que será agrupados
-     *
-     * @returns {Array[Array[object]]} Array composto agrupado.
-     */
-    const agruparArray = (array) => {
-      let byGroup = []; // array temporario para armazenar o agrupamento
-      let lastHabit = -1; // armazena o ultimo hábito agrupado
-      let lastCheck = -1; // armazena o ultimo checkBox agrupado
-
-      array.map((item) => {
-        if (item.habito == lastHabit) {
-          if (item.check == lastCheck) {
-            byGroup[byGroup.length - 1][byGroup[byGroup.length - 1].length - 1].push(item);
-          } else {
-            lastCheck = item.check;
-            byGroup[byGroup.length - 1].push([item]);
-          }
-        } else {
-          lastHabit = item.habito;
-          lastCheck = item.check;
-          byGroup.push([[item]]);
-        }
-      });
-
-      return byGroup;
-    };
-
-    // pega e formata data atual para comparação
-    const now = new Date();
-    now.setHours(0, 0, 0, 0);
-    const nowFormatted = `${now.getDate().toString().padStart(2, '0')}/${(now.getMonth() + 1).toString().padStart(2, '0')}/${now.getFullYear().toString().padStart(2, '0')}`;
-
-    let toSubmit = []; // Array que armazenará objetos dos checks atrasados
-    let toHabitsGroup = []; // Array para armazenar temporariamente o titulo dos habitos
-
-    // loop nos hábitos
-    data.map((habit, index) => {
-      toHabitsGroup.push(habit.habit);
-
-      // loop nos checkBox's do hábito
-      habit.checklists.map((item, i) => {
-        let intervalo = 0;
-
-        // pega o intervalo de lembrete do item
-        switch (item.repeat) {
-          case 'Mensal':
-            intervalo = 30;
-            break;
-          case 'Semanal':
-            intervalo = 7;
-            break;
-          case 'Diário':
-            intervalo = 1;
-            break;
-          default:
-            intervalo = 0;
-        }
-
-        // pega e formata a data de criação do check.
-        const created = item.created.split('/');
-        const createdObj = new Date(created[2], created[1] - 1, created[0]);
-
-        // quantidade de vezes que o check deve ter sido feito até o momento atual
-        const hadDone =
-          intervalo !== 0 ? Math.floor(calcDiferenca(createdObj, now) / intervalo) + 1 : 1;
-
-        for (let j = 0; j < hadDone; j++) {
-          const converted = new Date(createdObj.getTime() + intervalo * j * (24 * 60 * 60 * 1000)); // data que o item deveria ter sido marcado
-          const toCompare = `${converted.getDate().toString().padStart(2, '0')}/${(converted.getMonth() + 1).toString().padStart(2, '0')}/${converted.getFullYear().toString().padStart(2, '0')}`; // formatado para comparação
-
-          // Se essa repetição do item não foi marcado
-          if (!item.historic.includes(toCompare)) {
-            toSubmit.push({
-              habito: index,
-              habitoTitle: toHabitsGroup[index],
-              habitoID: habit.id,
-              check: i,
-              checkTitle: item.title,
-              repeticao: item.repeat,
-              data: toCompare,
-            });
-          }
-        }
-      });
-    });
-
-    setChecksLate(agruparArray(toSubmit.filter((item) => item.data != nowFormatted))); // define os itens atrasados
-    setChecksToday(agruparArray(toSubmit.filter((item) => item.data == nowFormatted))); // define os itens do dia atual
-  }
-
-  /**
-   * Marca/Desmarca o checkBox do respectivo hábito e insere no histórico de alterações.
-   *
-   * @param {string} id ID do hábito que contém o checkBox a ser marcado/desmarcado.
-   *
-   * @param {number} i Index do check a ser alterado.
-   *
-   * @param {string} date Data que o check deveria ter sido feito.
-   */
-  async function changeChecks(id, i, date) {
-    const response = await AsyncStorage.getItem('@goalsmanagement:habits');
-    const data = response ? JSON.parse(response) : [];
-
-    // pega e formata a data de criação do check.
-    const created = date.split('/');
-    const converted = new Date(created[2], created[1] - 1, created[0]);
-    const toDoAt = `${converted.getDate().toString().padStart(2, '0')}/${(converted.getMonth() + 1).toString().padStart(2, '0')}/${converted.getFullYear().toString().padStart(2, '0')}`; // formatado para comparação
-
-    const changed = data.map((habit) => {
-      if (habit.id === id) {
-        return {
-          createdAt: habit.createdAt,
-          habit: habit.habit,
-          id: habit.id,
-          linked: habit.linked,
-          checklists: habit.checklists.map((check, index) => {
-            if (index === i) {
-              return {
-                done: !check.done,
-                historic: [...check.historic, toDoAt],
-                repeat: check.repeat,
-                title: check.title,
-                created: check.created,
-              };
-            } else {
-              return check;
-            }
-          }),
-        };
-      } else {
-        return habit;
-      }
-    });
-
-    await AsyncStorage.setItem('@goalsmanagement:habits', JSON.stringify(changed));
-    adjustChecks();
-  }
 
   /**
    * Define a visibilidade do hábito || check específico.
@@ -312,11 +140,11 @@ export default function Home() {
 
   /** Realiza a navegação entre telas
    *
-   * @param {string} Screen - Tela destino.
+   * @param {string} href - Rota destino ('/goals' ou '/habits').
    *
    */
-  function go(Screen) {
-    navigation.navigate(Screen);
+  function go(href) {
+    router.navigate(href);
   }
 
   return (
@@ -341,7 +169,7 @@ export default function Home() {
 
           <CenterGroup>
             <CenterView animation={'fadeInDown'} delay={2300}>
-              <CenterHeader onPressOut={() => go('Goals')}>
+              <CenterHeader onPressOut={() => go('/goals')}>
                 <CenterTitle animation={'fadeInDown'} duration={1500} delay={2600}>
                   METAS
                 </CenterTitle>
@@ -374,7 +202,7 @@ export default function Home() {
               </CenterBody>
             </CenterView>
             <CenterView animation={'fadeInDown'} delay={2300}>
-              <CenterHeader onPressOut={() => go('Habits')}>
+              <CenterHeader onPressOut={() => go('/habits')}>
                 <CenterTitle animation={'fadeInDown'} duration={1500} delay={2600}>
                   HÁBITOS
                 </CenterTitle>
@@ -452,7 +280,7 @@ export default function Home() {
                     checksLate.map((item, i) => (
                       <GroupHabitsView key={i}>
                         <GroupHabitsHeader>
-                          <GroupHabitsTitle>{item[0][0].habitoTitle}</GroupHabitsTitle>
+                          <GroupHabitsTitle>{item.habitTitle}</GroupHabitsTitle>
                           <MaterialIcons
                             onPress={() => {
                               latesShowing[0] == i
@@ -466,7 +294,7 @@ export default function Home() {
                         </GroupHabitsHeader>
                         {latesShowing[0] == i && (
                           <GroupHabitsBody>
-                            {item.map((checks, index) => (
+                            {item.tasks.map((checks, index) => (
                               <GroupCheckView key={index}>
                                 <GroupCheckHeader
                                   onPress={() =>
@@ -483,9 +311,9 @@ export default function Home() {
                                     name="crop-square"
                                     size={RFPercentage(3.5)}
                                   />
-                                  <GroupCheckTitle>{checks[0].checkTitle}</GroupCheckTitle>
+                                  <GroupCheckTitle>{checks.title}</GroupCheckTitle>
                                   <GroupCheckTitle>
-                                    {checks[0].repeticao !== false ? checks[0].repeticao : 'Único'}
+                                    {homeRepeatLabel(checks.repeat)}
                                   </GroupCheckTitle>
                                 </GroupCheckHeader>
                                 {latesShowing[1] == index && (
@@ -495,7 +323,7 @@ export default function Home() {
                                       <HeaderTableText>FEITO</HeaderTableText>
                                     </HeaderTable>
 
-                                    {checks.map((dates, j) => (
+                                    {checks.dates.map((date, j) => (
                                       <GroupCheckParentView
                                         key={j}
                                         style={{
@@ -509,12 +337,12 @@ export default function Home() {
                                               name="calendar-today"
                                               size={RFPercentage(2.3)}
                                             />
-                                            <InfoCheckBody>{dates.data}</InfoCheckBody>
+                                            <InfoCheckBody>{formatDateBR(date)}</InfoCheckBody>
                                           </GroupCheckDataInfo>
 
                                           <TouchableDefault
                                             onPress={() => {
-                                              changeChecks(dates.habitoID, dates.check, dates.data);
+                                              markFromHome(item.habitId, checks.taskId, date);
                                             }}
                                           >
                                             <MaterialIcons
@@ -587,7 +415,7 @@ export default function Home() {
                     checksToday.map((item, i) => (
                       <GroupHabitsView key={i}>
                         <GroupHabitsHeader>
-                          <GroupHabitsTitle>{item[0][0].habitoTitle}</GroupHabitsTitle>
+                          <GroupHabitsTitle>{item.habitTitle}</GroupHabitsTitle>
                           <MaterialIcons
                             onPress={() => {
                               pendingShowing[0] == i
@@ -601,7 +429,7 @@ export default function Home() {
                         </GroupHabitsHeader>
                         {pendingShowing[0] == i && (
                           <GroupHabitsBody>
-                            {item.map((checks, index) => (
+                            {item.tasks.map((checks, index) => (
                               <GroupCheckView key={index}>
                                 <GroupCheckHeader
                                   onPress={() =>
@@ -618,9 +446,9 @@ export default function Home() {
                                     name="crop-square"
                                     size={RFPercentage(3.5)}
                                   />
-                                  <GroupCheckTitle>{checks[0].checkTitle}</GroupCheckTitle>
+                                  <GroupCheckTitle>{checks.title}</GroupCheckTitle>
                                   <GroupCheckTitle>
-                                    {checks[0].repeticao !== false ? checks[0].repeticao : 'Único'}
+                                    {homeRepeatLabel(checks.repeat)}
                                   </GroupCheckTitle>
                                 </GroupCheckHeader>
                                 {pendingShowing[1] == index && (
@@ -630,7 +458,7 @@ export default function Home() {
                                       <HeaderTableText>FEITO</HeaderTableText>
                                     </HeaderTable>
 
-                                    {checks.map((dates, j) => (
+                                    {checks.dates.map((date, j) => (
                                       <GroupCheckParentView
                                         key={j}
                                         style={{
@@ -644,12 +472,12 @@ export default function Home() {
                                               name="calendar-today"
                                               size={RFPercentage(2.3)}
                                             />
-                                            <InfoCheckBody>{dates.data}</InfoCheckBody>
+                                            <InfoCheckBody>{formatDateBR(date)}</InfoCheckBody>
                                           </GroupCheckDataInfo>
 
                                           <TouchableDefault
                                             onPress={() => {
-                                              changeChecks(dates.habitoID, dates.check, dates.data);
+                                              markFromHome(item.habitId, checks.taskId, date);
                                             }}
                                           >
                                             <MaterialIcons
@@ -698,6 +526,8 @@ export default function Home() {
           </DatesFrame>
         </ChecksBg>
       ) : null}
+
+      <BackupShortcut />
 
       <MainImage
         animation={'fadeInUpBig'}

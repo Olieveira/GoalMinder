@@ -32,289 +32,97 @@ import THEME from '../../theme';
 import { RFPercentage } from 'react-native-responsive-fontsize';
 import ShowMore from '../../components/ShowMore';
 import GenericButton from '../../components/Buttons/Generic';
-import HabitsForm from '../../components/HabitsForm';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useNavigation, useRouter } from 'expo-router';
+import { useHabits } from '../../hooks/useAppData';
+import { useHabitActions } from '../../hooks/useHabitActions';
+import { useTaskOccurrences } from '../../hooks/useActivities';
+import { useFlashMessage, useMessageModal } from '../../hooks/useMessageModal';
+import { formatDateBR } from '../../domain/dates';
+import { marksDirectly } from '../../domain/marking';
+import { MESSAGES } from '../../domain/messages';
 import ShowHabits from '../../components/ShowHabits';
 import ModalMessage from '../../components/ModalMessage';
 import { LayoutAnimation } from 'react-native';
 
-export default function Habits({ navigation }) {
-  // controla visibilidade do formulario de hábitos
-  const [formDisplay, setFormDisplay] = useState(false);
+export default function Habits() {
+  const navigation = useNavigation();
   // hábitos cadastrados
-  const [habits, setHabits] = useState([]);
+  const habits = useHabits();
+  const habitActions = useHabitActions();
 
-  // ID de um item passado para edição
-  const [editId, setEditId] = useState(undefined);
+  // o formulario abre como rota modal
+  const router = useRouter();
 
-  // Controla a visibilidade do scroll de datas dos check's
-  const [showingCheckData, setShowingCheckData] = useState(false);
-  const [checkDataOptions, setCheckDataOptions] = useState();
-
-  // Controla a visibilidade do componente de confirmação
-  const [showingConfirmation, setShowingConfirmation] = useState(false);
+  // Tarefa cuja lista de datas está aberta ({ habitId, taskId, now }) ou null
+  const [checkDialog, setCheckDialog] = useState(null);
+  const checkDataOptions = useTaskOccurrences(
+    checkDialog?.habitId ?? null,
+    checkDialog?.taskId ?? null,
+    checkDialog?.now ?? null,
+  );
 
   // Componente de exibição de mensagens
-  const [modalTitle, setModalTitle] = useState('');
-  const [messageConfirmation, setMessageConfirmation] = useState('');
-  const [modalType, setModalType] = useState('');
-  const [modalYes, setModalYes] = useState(); // function executada ao confirmar mensagem
-  const [closeOnEnd, setCloseOnEnd] = useState(false);
+  const modal = useMessageModal();
+  const { hide: hideModal, show: showModal } = modal;
+
+  // mensagem deixada pelo formulario ao fechar (sucesso, exclusão)
+  useFlashMessage(showModal);
 
   // restaura os estados quando a tela é desfocada
   useEffect(() => {
     const reset = navigation.addListener('blur', () => {
-      setFormDisplay(false);
-      setEditId(undefined);
-      setShowingConfirmation(false);
+      hideModal();
     });
 
     return reset;
-  }, [navigation]);
-
-  // Atualiza as informações quando a tela é focada
-  useEffect(() => {
-    const reset = navigation.addListener('focus', async () => {
-      await fetchData();
-    });
-
-    return reset;
-  }, [navigation]);
-
-  // Busca as informações dos hábitos cadastrados quando a tela é iniciada
-  useEffect(() => {
-    fetchData();
-  }, []);
+  }, [navigation, hideModal]);
 
   /**
-   * Busca informações dos hábitos cadastrados a atribui no state dos hábitos
+   * Animação usada sempre que a lista muda.
    */
-  async function fetchData() {
-    // animação
+  function animate() {
     LayoutAnimation.configureNext({
       duration: 300,
       update: {
         type: LayoutAnimation.Types.easeInEaseOut,
       },
     });
+  }
 
-    const response = await AsyncStorage.getItem('@goalsmanagement:habits');
+  /**
+   * Marca a tarefa: sem repetição marca direto na data de criação; com repetição
+   * (inclusive "Nenhum") abre a lista de datas.
+   *
+   * @param {object} habito Hábito da tarefa.
+   * @param {number} checkIndex Posição da tarefa no hábito.
+   */
+  function handleChangeBox(habito, checkIndex) {
+    const task = habito.tasks[checkIndex];
 
-    if (response != null) {
-      setHabits(JSON.parse(response));
+    if (marksDirectly(task.repeat)) {
+      animate();
+      habitActions.toggleFromHabits(habito.id, task.id, task.createdAt);
+    } else {
+      // como no app antigo, o mesmo toque abre ou fecha a lista de datas
+      setCheckDialog((current) =>
+        current ? null : { habitId: habito.id, taskId: task.id, now: new Date() },
+      );
     }
   }
 
   /**
-   * Calcula diferença entre duas datas
-   *
-   * @param {object} date1 Objeto de data  
-   * @param {object} date2 Objeto de data
-   *
-   * @returns {number} Diferença entre as duas datas
+   * Fecha a lista de datas da tarefa.
    */
-  function calcDiferenca(date1, date2) {
-    const day = 24 * 60 * 60 * 1000; // 1 dia em milissegundos
-    const diferenca = Math.abs(date1 - date2); // diferença em milissegundos
-
-    return Math.round(diferenca / day);
-  }
-
-  /**
-   * Calcula todas datas de um checkBox que passaram até o momento atual baseada em um intervalo e verifica quais foram marcadas.
-   *
-   * @param {string} start Data inicial do cálculo
-   *
-   * @param {string} repeat Repetição do checkBox. Mensal | Semanal | Diário
-   *
-   * @param {Array} alreadyDone Array contendo as datas em que o CheckBox já foi marcado.
-   *
-   * @returns {Array[Object]} Array com objetos contendo uma data e se a mesma ja foi marcada.
-   */
-  function allDates(start, repeat, alreadyDone) {
-    // pega e formata a data inicial do check.
-    const created = start.split('/');
-    const createdObj = new Date(created[2], created[1] - 1, created[0]);
-
-    // pega a data de hoje formata
-    const now = new Date();
-    now.setHours(0, 0, 0, 0);
-
-    // armazenará o intervalo de repetição do checkBox
-    let intervalo = 0;
-
-    // pega o intervalo de repetição do item
-    switch (repeat) {
-      case 'Mensal':
-        intervalo = 30;
-        break;
-      case 'Semanal':
-        intervalo = 7;
-        break;
-      case 'Diário':
-        intervalo = 1;
-        break;
-      default:
-        intervalo = 0;
-    }
-
-    // quantidade de vezes que o check deve ter sido feito até o momento atual
-    const hadDone =
-      intervalo !== 0 ? Math.floor(calcDiferenca(createdObj, now) / intervalo) + 1 : 1; // se o item possuir repetição então calcula quantas vezes deveria ter sido feito, se não atribui 1
-
-    let allDates = []; // variável que armazenará o retorno
-
-    // loop pegando todas as datas
-    for (let j = 0; j < hadDone; j++) {
-      const converted = new Date(createdObj.getTime() + intervalo * j * (24 * 60 * 60 * 1000)); // data que o item deveria ter sido marcado
-      const toCompare = `${converted.getDate().toString().padStart(2, '0')}/${(converted.getMonth() + 1).toString().padStart(2, '0')}/${converted.getFullYear().toString().padStart(2, '0')}`; // formatado para comparação
-
-      // Se essa data ja foi marcada
-      if (alreadyDone.includes(toCompare)) {
-        allDates.push({
-          date: toCompare,
-          done: true,
-        });
-      } else {
-        allDates.push({
-          date: toCompare,
-          done: false,
-        });
-      }
-    }
-
-    return allDates;
-  }
-
-  /**
-   * Pega a data de criação, repetição e histórico de um checkBox.
-   *
-   * @param {string} habitId Id do hábito selecionado.
-   * @param {number} checkIndex Index do checkBox clicado.
-   *
-   * @returns {Object} Objeto contendo a data criação. repetição e histórico: {created, repeat, historic}.
-   */
-  async function getUnicCheck(habitId, checkIndex) {
-    const response = await AsyncStorage.getItem('@goalsmanagement:habits');
-    const data = response ? JSON.parse(response) : [];
-
-    // filtro para obter valores do checkBox específico
-    const repeat = await data
-      .map((item) => {
-        if (item.id === habitId) {
-          return {
-            created: item.checklists[checkIndex].created,
-            repeat: item.checklists[checkIndex].repeat,
-            historic: item.checklists[checkIndex].historic,
-          };
-        }
-      })
-      .filter((item) => item != undefined)[0];
-
-    return repeat;
-    // return !repeat == false;
-  }
-
-  /**
-   * Calcula todas as datas em que o checkBox deveria ter sido feito e atribui ao state responsável pelas opções de checagem do hábito específicado.
-   *
-   * @param {string} habitId Id do hábito selecionado.
-   * @param {number} checkIndex Index do checkBox clicado.
-   */
-  async function setCheckOptions(habitId, checkIndex) {
-    const response = await AsyncStorage.getItem('@goalsmanagement:habits');
-    const data = response ? JSON.parse(response) : [];
-
-    let options = { habitId: habitId, checkIndex: checkIndex, checkTitle: '', items: [] }; // objeto que armazenará as opções
-
-    // filtro para obter valores do checkBox específico
-    const itemClicked = await data
-      .map((item) => {
-        if (item.id === habitId) {
-          options.checkTitle = item.checklists[checkIndex].title;
-          return {
-            created: item.checklists[checkIndex].created,
-            repeat: item.checklists[checkIndex].repeat,
-            historic: [...item.checklists[checkIndex].historic],
-          };
-        }
-      })
-      .filter((item) => item != undefined)[0];
-
-    // função que retorna todas as datas e se foi marcada na respectiva data
-    const datas = allDates(itemClicked.created, itemClicked.repeat, itemClicked.historic);
-
-    options.items = datas;
-
-    setCheckDataOptions(options);
-  }
-
-  /**
-   * Altera a visibilidade do componente que exibe as opções de datas do check
-   */
-  function changeCheckOptionsView() {
-    setShowingCheckData(!showingCheckData);
-  }
-
-  /**
-   * Marca/Desmarca o checkBox do respectivo hábito e insere no histórico de alterações.
-   *
-   * @param {string} id ID do hábito que contém o checkBox a ser marcado/desmarcado.
-   *
-   * @param {number} i Index do check a ser alterado.
-   *
-   * @param {string} date Data a ser alterada no histórico do checkBox.
-   */
-  async function changeChecks(id, i, date) {
-    const response = await AsyncStorage.getItem('@goalsmanagement:habits');
-    const data = response ? await JSON.parse(response) : [];
-
-    const changed = data.map((habit) => {
-      // se é o hábito procurado
-      if (habit.id === id) {
-        return {
-          createdAt: habit.createdAt,
-          habit: habit.habit,
-          id: habit.id,
-          linked: habit.linked,
-          checklists: habit.checklists.map((check, index) => {
-            // se é o check procurado
-            if (index === i) {
-              return {
-                done: !allDates(
-                  check.created,
-                  check.repeat,
-                  !check.historic.includes(date)
-                    ? [...check.historic, date]
-                    : check.historic.filter((item) => item !== date),
-                ).some((item) => item.done === false), // retorna se todas as repetições do check foram feitas até o momento atal
-                historic: !check.historic.includes(date)
-                  ? [...check.historic, date]
-                  : check.historic.filter((item) => item !== date),
-                repeat: check.repeat,
-                title: check.title,
-                created: check.created,
-              };
-            } else {
-              return check;
-            }
-          }),
-        };
-      } else {
-        return habit;
-      }
-    });
-
-    await AsyncStorage.setItem('@goalsmanagement:habits', JSON.stringify(changed));
-    fetchData();
+  function closeCheckOptions() {
+    setCheckDialog(null);
   }
 
   /**
    * Exibe uma mensagem no centro da tela.
    *
-   * @param {string} message Título da mensagem.
+   * @param {string} title Título da mensagem.
    *
-   * @param {string} description Mensagem central.
+   * @param {string} message Mensagem central.
    *
    * @param {string} type Tipo da mensagem: "info" | "success" | "warning."
    *
@@ -323,52 +131,20 @@ export default function Habits({ navigation }) {
    * @param {boolean} closeOnEnd Boleano que define se a caixa de mensagem fecha ao executar a função.
    *
    */
-  async function showInfo(title, message, type, yes, closeOnEnd) {
-    setModalTitle(title);
-
-    setMessageConfirmation(message);
-
-    setModalType(type);
-
-    setModalYes(() => yes);
-
-    closeOnEnd ? setCloseOnEnd(true) : setCloseOnEnd(false);
-
-    displayConfirmation();
+  function showInfo(title, message, type, yes, closeOnEnd) {
+    animate();
+    modal.show({ title, message, type }, { yes, closeOnEnd: !!closeOnEnd });
   }
 
   /**
-   * Altera a exibição da mensagem de confirmação
+   * Abre o formulário de hábitos: edição quando recebe o id, cadastro quando não.
+   *
+   * @param {string} [toEditId] Id do hábito a editar.
    */
-  function displayConfirmation() {
-    // animação
-    LayoutAnimation.configureNext({
-      duration: 300,
-      update: {
-        type: LayoutAnimation.Types.easeInEaseOut,
-      },
-    });
-
-    setShowingConfirmation(!showingConfirmation);
-  }
-
-  /**
-   * Muda o display do formulario
-   */
-  async function changeDisplayForm(toEditId) {
-    // animação
-    LayoutAnimation.configureNext({
-      duration: 300,
-      update: {
-        type: LayoutAnimation.Types.easeInEaseOut,
-      },
-    });
-
-    toEditId != undefined ? setEditId(toEditId) : null; // atribui o id ao state se foi informado
-
-    await fetchData();
-
-    setFormDisplay(!formDisplay);
+  function changeDisplayForm(toEditId) {
+    // os botoes passam o evento do toque: so texto conta como edicao
+    if (typeof toEditId === 'string') router.push(`/habit/${toEditId}`);
+    else router.push('/habit/new');
   }
 
   /**
@@ -377,44 +153,24 @@ export default function Habits({ navigation }) {
    * @param {string} id Id do hábito a ser removido
    */
   async function deleteItem(id) {
-    // animação
-    LayoutAnimation.configureNext({
-      duration: 300,
-      update: {
-        type: LayoutAnimation.Types.easeInEaseOut,
-      },
-    });
+    animate();
 
-    const response = await AsyncStorage.getItem('@goalsmanagement:habits');
-    const data = response ? JSON.parse(response) : [];
+    await habitActions.remove(id);
 
-    await AsyncStorage.setItem(
-      '@goalsmanagement:habits',
-      JSON.stringify(data.filter((item) => item.id !== id)),
-    );
-
-    await fetchData();
-    showInfo('SUCESSO', 'Item excluído com sucesso!', 'success');
+    const { title, message, type } = MESSAGES.habitDeleted;
+    showInfo(title, message, type);
   }
 
   /**
    * Remove todos os hábitos cadastrados
    */
   async function deleteAll() {
-    // animação
-    LayoutAnimation.configureNext({
-      duration: 300,
-      update: {
-        type: LayoutAnimation.Types.easeInEaseOut,
-      },
-    });
+    animate();
 
-    await AsyncStorage.removeItem('@goalsmanagement:habits');
+    await habitActions.removeAll();
 
-    await fetchData();
-    setHabits([]); // zera o state que contém os hábitos cadastrados
-
-    showInfo('SUCESSO', 'Todos os hábitos foram excluídos com sucesso!', 'success');
+    const { title, message, type } = MESSAGES.habitsDeletedAll;
+    showInfo(title, message, type);
   }
 
   /**
@@ -474,7 +230,7 @@ export default function Habits({ navigation }) {
         </FooterLicenseView>
       </ImageView>
 
-      {!formDisplay && habits.length <= 0 && (
+      {habits.length <= 0 && (
         <CenterView animation={'fadeIn'} duration={1000} delay={800}>
           <HeaderView>
             <DefaultView>
@@ -567,7 +323,7 @@ export default function Habits({ navigation }) {
           </HabitsView>
         </CenterView>
       )}
-      {!formDisplay && habits.length > 0 && (
+      {habits.length > 0 && (
         <CenterView animation={'fadeIn'} duration={1000}>
           <HeaderView>
             <DefaultView>
@@ -588,24 +344,12 @@ export default function Habits({ navigation }) {
                     handleDelete={() =>
                       showInfo(
                         'CONFIRMAÇÃO',
-                        `Deseja excluir o item (${habito.habit}) ?`,
+                        `Deseja excluir o item (${habito.title}) ?`,
                         'warning',
                         () => deleteItem(habito.id),
                       )
                     }
-                    handleChangeBox={async (checkIndex) => {
-                      const info = await getUnicCheck(habito.id, checkIndex); // busca algumas informações do check
-
-                      // se não possuir repetição marca o check direto
-                      if (info.repeat == false) {
-                        changeChecks(habito.id, checkIndex, info.created);
-
-                        // se possuir repetição carrega as datas com as opções de checagem
-                      } else {
-                        await setCheckOptions(habito.id, checkIndex); // define todas opções de check's do respectivo hábito
-                        changeCheckOptionsView();
-                      }
-                    }}
+                    handleChangeBox={(checkIndex) => handleChangeBox(habito, checkIndex)}
                   />
                 </DefaultView>
               ))}
@@ -649,12 +393,12 @@ export default function Habits({ navigation }) {
         </CenterView>
       )}
 
-      {showingCheckData && (
+      {checkDialog && checkDataOptions && (
         <AlphaBg animation={'fadeIn'}>
           <ChecksDataContainer>
             <CloseView
               onPress={() => {
-                changeCheckOptionsView();
+                closeCheckOptions();
               }}
             >
               <Feather name="x-circle" size={RFPercentage(4)} color={THEME.COLORS.TEXT} />
@@ -663,7 +407,7 @@ export default function Habits({ navigation }) {
               <ChecksDataTitle>ESCOLHA A DATA PARA CONCLUIR A TAREFA!</ChecksDataTitle>
             </ChecksDataHeader>
             <ChecksDataBody>
-              <CheckName>{checkDataOptions.checkTitle}</CheckName>
+              <CheckName>{checkDataOptions.title}</CheckName>
               <ChecksDataScroll>
                 {checkDataOptions.items.map((item, i) => (
                   <ChecksOptionView
@@ -673,20 +417,16 @@ export default function Habits({ navigation }) {
                     <ChecksDataOption
                       style={{ color: i % 2 == 0 ? THEME.COLORS.PRIMARY900 : THEME.COLORS.TEXT }}
                     >
-                      {i + 1 + ' - ' + item.date}
+                      {i + 1 + ' - ' + formatDateBR(item.date)}
                     </ChecksDataOption>
                     <Feather
-                      onPress={async () => {
-                        await changeChecks(
-                          checkDataOptions.habitId,
-                          checkDataOptions.checkIndex,
+                      onPress={() =>
+                        habitActions.toggleFromHabits(
+                          checkDialog.habitId,
+                          checkDialog.taskId,
                           item.date,
-                        );
-                        await setCheckOptions(
-                          checkDataOptions.habitId,
-                          checkDataOptions.checkIndex,
-                        );
-                      }}
+                        )
+                      }
                       name={item.done ? 'x-square' : 'square'}
                       size={RFPercentage(2.6)}
                       color={item.done ? THEME.COLORS.TEXT : THEME.COLORS.ALERT900}
@@ -699,25 +439,14 @@ export default function Habits({ navigation }) {
         </AlphaBg>
       )}
 
-      {formDisplay && (
-        <HabitsForm
-          id={editId}
-          hideForm={changeDisplayForm}
-          showMessage={(title, msg, type, yes, closeOnEnd) =>
-            showInfo(title, msg, type, yes, closeOnEnd)
-          }
-          handleDelete={(id) => deleteItem(id)}
-        />
-      )}
-
-      {showingConfirmation && (
+      {modal.current && (
         <ModalMessage
-          hide={displayConfirmation}
-          yes={modalYes}
-          title={modalTitle}
-          message={messageConfirmation}
-          type={modalType}
-          closeOnEnd={closeOnEnd}
+          hide={modal.hide}
+          yes={modal.current.yes}
+          title={modal.current.title}
+          message={modal.current.message}
+          type={modal.current.type}
+          closeOnEnd={modal.current.closeOnEnd}
         />
       )}
     </RootView>
