@@ -30,7 +30,7 @@ const data: AppData = {
           id: 'h1:0',
           title: 'Ler',
           repeat: 'once',
-          history: ['2026-11-05', '2026-11-05'],
+          history: ['2026-11-05'],
           createdAt: '2026-11-05',
         },
       ],

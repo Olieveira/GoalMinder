@@ -215,10 +215,15 @@ function upgradeRepeat(repeat: RepeatV1): Repeat {
   return repeat === 'off' || repeat === 'none' ? 'once' : repeat;
 }
 
+/** Datas em ordem crescente, sem repeticao. */
+export function toDateSet(dates: IsoDate[]): IsoDate[] {
+  return [...new Set(dates)].sort();
+}
+
 function upgradeTask(task: TaskV1): Task {
   // `done` sai: se a tarefa esta em dia e calculado a partir do historico.
   const { done: _done, ...rest } = task;
-  return { ...rest, repeat: upgradeRepeat(task.repeat) };
+  return { ...rest, repeat: upgradeRepeat(task.repeat), history: toDateSet(task.history) };
 }
 
 /**
@@ -227,6 +232,7 @@ function upgradeTask(task: TaskV1): Task {
  *
  * - `off` e `none` viram `once` (tarefa unica).
  * - `done` sai do schema (passa a ser derivado do historico).
+ * - O historico fica em ordem e sem datas repetidas.
  */
 export function upgradeV1ToV2(data: StoredDataV1): StoredData {
   return storedDataSchema.parse({

@@ -69,7 +69,7 @@ export default function Home() {
   const now = useFocusNow();
   // atividades atrasadas e pendentes, agrupadas por habito e tarefa
   const { late: checksLate, pending: checksToday } = useActivities(now);
-  const { markFromHome } = useHabitActions();
+  const { toggleMark } = useHabitActions();
   const [showing, setShowing] = useState();
   // states para controlar a expansão dos componentes
   const [latesShowing, setLatesShowing] = useState([-1, -1]);
@@ -340,7 +340,7 @@ export default function Home() {
 
                                           <TouchableDefault
                                             onPress={() => {
-                                              markFromHome(item.habitId, checks.taskId, date);
+                                              toggleMark(item.habitId, checks.taskId, date);
                                             }}
                                           >
                                             <MaterialIcons
@@ -473,7 +473,7 @@ export default function Home() {
 
                                           <TouchableDefault
                                             onPress={() => {
-                                              markFromHome(item.habitId, checks.taskId, date);
+                                              toggleMark(item.habitId, checks.taskId, date);
                                             }}
                                           >
                                             <MaterialIcons

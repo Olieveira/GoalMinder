@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import type { IsoDate } from '../data/schema';
 import { toIsoDate } from '../domain/dates';
 import { applyHabitEdit, createHabit, type HabitInput } from '../domain/forms';
-import { markFromHome, toggleFromHabits, updateTask } from '../domain/marking';
+import { toggleMark, updateTask } from '../domain/marking';
 import { useStore } from './useAppData';
 
 /** Alteracoes de habitos e marcacao de tarefas. */
@@ -35,18 +35,11 @@ export function useHabitActions() {
 
       removeAll: () => store.update((data) => ({ ...data, habits: [] })),
 
-      /** Marcacao pela Home (so acrescenta, ver `markFromHome`). */
-      markFromHome: (habitId: string, taskId: string, date: IsoDate) =>
+      /** Marca ou desmarca a data da tarefa (Home e aba Habitos). */
+      toggleMark: (habitId: string, taskId: string, date: IsoDate) =>
         store.update((data) => ({
           ...data,
-          habits: updateTask(data.habits, habitId, taskId, (task) => markFromHome(task, date)),
-        })),
-
-      /** Marcacao pela aba Habitos (alterna, ver `toggleFromHabits`). */
-      toggleFromHabits: (habitId: string, taskId: string, date: IsoDate) =>
-        store.update((data) => ({
-          ...data,
-          habits: updateTask(data.habits, habitId, taskId, (task) => toggleFromHabits(task, date)),
+          habits: updateTask(data.habits, habitId, taskId, (task) => toggleMark(task, date)),
         })),
     }),
     [store],

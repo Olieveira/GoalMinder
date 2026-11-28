@@ -117,21 +117,22 @@ describe('store e hooks de leitura', () => {
 });
 
 describe('acoes de habito', () => {
-  it('marca pela Home e pela aba Habitos com as regras de cada tela', async () => {
+  it('marca e desmarca a data, sem duplicar', async () => {
     const { wrapper } = await setup();
     const { result } = await renderHook(
       () => ({ actions: useHabitActions(), habits: useHabits() }),
       { wrapper },
     );
 
-    await act(() => result.current.actions.markFromHome('h1', 'h1:0', '2026-11-25'));
-    expect(result.current.habits[0].tasks[0].history).toEqual(['2026-11-25']);
+    await act(() => result.current.actions.toggleMark('h1', 'h1:0', '2026-11-26'));
+    await act(() => result.current.actions.toggleMark('h1', 'h1:0', '2026-11-25'));
+    expect(result.current.habits[0].tasks[0].history).toEqual(['2026-11-25', '2026-11-26']);
     expect(result.current.habits[0].tasks[0]).not.toHaveProperty('done');
+    expect((await stored()).habits[0].tasks[0].history).toEqual(['2026-11-25', '2026-11-26']);
 
-    await act(() => result.current.actions.toggleFromHabits('h1', 'h1:0', '2026-11-25'));
-    expect(result.current.habits[0].tasks[0].history).toEqual([]);
-
-    expect((await stored()).habits[0].tasks[0].history).toEqual([]);
+    await act(() => result.current.actions.toggleMark('h1', 'h1:0', '2026-11-25'));
+    expect(result.current.habits[0].tasks[0].history).toEqual(['2026-11-26']);
+    expect((await stored()).habits[0].tasks[0].history).toEqual(['2026-11-26']);
   });
 });
 

@@ -239,7 +239,16 @@ describe('upgradeV1ToV2', () => {
   it('tira done: se a tarefa esta em dia passa a vir do historico', () => {
     const v2 = upgradeV1ToV2(v1());
     for (const task of v2.habits[0].tasks) expect(task).not.toHaveProperty('done');
-    expect(v2.habits[0].tasks[0].history).toEqual(['2026-11-05', '2026-11-06', '2026-11-06']);
+  });
+
+  it('deixa o historico em ordem e sem datas repetidas', () => {
+    const before = v1();
+    before.habits[0].tasks[0].history = ['2026-11-07', '2026-11-05', '2026-11-07', '2026-11-06'];
+    expect(upgradeV1ToV2(before).habits[0].tasks[0].history).toEqual([
+      '2026-11-05',
+      '2026-11-06',
+      '2026-11-07',
+    ]);
   });
 
   it('mantem metas, vinculos, ids e metadados', () => {

@@ -104,7 +104,7 @@ export default function Habits() {
 
     if (marksDirectly(task.repeat)) {
       animate();
-      habitActions.toggleFromHabits(habito.id, task.id, task.createdAt);
+      habitActions.toggleMark(habito.id, task.id, task.createdAt);
     } else {
       // como no app antigo, o mesmo toque abre ou fecha a lista de datas
       setCheckDialog((current) =>
@@ -425,11 +425,7 @@ export default function Habits() {
                     </ChecksDataOption>
                     <Feather
                       onPress={() =>
-                        habitActions.toggleFromHabits(
-                          checkDialog.habitId,
-                          checkDialog.taskId,
-                          item.date,
-                        )
+                        habitActions.toggleMark(checkDialog.habitId, checkDialog.taskId, item.date)
                       }
                       name={item.done ? 'x-square' : 'square'}
                       size={RFPercentage(2.6)}

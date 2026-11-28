@@ -1,5 +1,5 @@
 import type { Habit, Task } from '../../data/schema';
-import { markFromHome, marksDirectly, toggleFromHabits, updateTask } from '../marking';
+import { marksDirectly, toggleMark, updateTask } from '../marking';
 
 const daily: Task = {
   id: 't',
@@ -9,27 +9,21 @@ const daily: Task = {
   createdAt: '2026-11-25',
 };
 
-describe('marcacao pela Home', () => {
-  it('acrescenta a data ao historico', () => {
-    expect(markFromHome(daily, '2026-11-25')).toEqual({ ...daily, history: ['2026-11-25'] });
+describe('marcacao (Home e aba Habitos)', () => {
+  it('marca a data mantendo o historico em ordem', () => {
+    const first = toggleMark(daily, '2026-11-26');
+    expect(first).toEqual({ ...daily, history: ['2026-11-26'] });
+    expect(toggleMark(first, '2026-11-25').history).toEqual(['2026-11-25', '2026-11-26']);
   });
 
-  it('nunca desmarca: a mesma data entra de novo', () => {
-    const twice = markFromHome(markFromHome(daily, '2026-11-25'), '2026-11-25');
-    expect(twice.history).toEqual(['2026-11-25', '2026-11-25']);
-  });
-});
-
-describe('marcacao pela aba Habitos', () => {
-  it('acrescenta a data', () => {
-    const first = toggleFromHabits(daily, '2026-11-25');
-    expect(first).toEqual({ ...daily, history: ['2026-11-25'] });
-    expect(toggleFromHabits(first, '2026-11-26').history).toEqual(['2026-11-25', '2026-11-26']);
+  it('marcar de novo a mesma data desmarca em vez de duplicar', () => {
+    const once = toggleMark(daily, '2026-11-25');
+    expect(toggleMark(once, '2026-11-25')).toEqual({ ...daily, history: [] });
   });
 
-  it('desmarca removendo todas as copias da data', () => {
-    const task = { ...daily, history: ['2026-11-25', '2026-11-26', '2026-11-25'] };
-    expect(toggleFromHabits(task, '2026-11-25')).toEqual({ ...daily, history: ['2026-11-26'] });
+  it('desmarca so a data indicada', () => {
+    const task = { ...daily, history: ['2026-11-24', '2026-11-25', '2026-11-26'] };
+    expect(toggleMark(task, '2026-11-25').history).toEqual(['2026-11-24', '2026-11-26']);
   });
 
   it('tarefa unica marca direto; as que repetem abrem a lista de datas', () => {

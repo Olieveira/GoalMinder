@@ -6,21 +6,13 @@ import type { Habit, IsoDate, Repeat, Task } from '../data/schema';
  */
 
 /**
- * Marcacao pela Home: so acrescenta a data ao historico (nunca desmarca; a
- * mesma data pode entrar duas vezes).
+ * Marca ou desmarca a data (a mesma regra na Home e na aba Habitos). O
+ * historico continua em ordem e sem repeticao.
  */
-export function markFromHome(task: Task, date: IsoDate): Task {
-  return { ...task, history: [...task.history, date] };
-}
-
-/**
- * Marcacao pela aba Habitos: alterna a data no historico (remove todas as copias
- * se ja estiver).
- */
-export function toggleFromHabits(task: Task, date: IsoDate): Task {
+export function toggleMark(task: Task, date: IsoDate): Task {
   const history = task.history.includes(date)
     ? task.history.filter((item) => item !== date)
-    : [...task.history, date];
+    : [...task.history, date].sort();
   return { ...task, history };
 }
 

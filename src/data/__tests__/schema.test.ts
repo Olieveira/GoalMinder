@@ -64,7 +64,11 @@ const validV2: StoredData = {
   schemaVersion: 2,
   habits: valid.habits.map((habit) => ({
     ...habit,
-    tasks: habit.tasks.map(({ done: _done, ...task }) => ({ ...task, repeat: 'once' as const })),
+    tasks: habit.tasks.map(({ done: _done, ...task }) => ({
+      ...task,
+      repeat: 'once' as const,
+      history: ['2026-11-05'],
+    })),
   })),
 };
 
@@ -79,6 +83,17 @@ describe('storedDataSchema (v2)', () => {
         habits: { tasks: { repeat: string }[] }[];
       };
       bad.habits[0].tasks[0].repeat = repeat;
+      expect(storedDataSchema.safeParse(bad).success).toBe(false);
+    }
+  });
+
+  it('recusa historico fora de ordem ou com data repetida', () => {
+    for (const history of [
+      ['2026-11-05', '2026-11-05'],
+      ['2026-11-06', '2026-11-05'],
+    ]) {
+      const bad = structuredClone(validV2);
+      bad.habits[0].tasks[0].history = history;
       expect(storedDataSchema.safeParse(bad).success).toBe(false);
     }
   });

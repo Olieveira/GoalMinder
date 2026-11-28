@@ -75,12 +75,19 @@ export type StoredDataV1 = z.infer<typeof storedDataV1Schema>;
 export const repeatSchema = z.enum(['daily', 'weekly', 'monthly', 'once']);
 export type Repeat = z.infer<typeof repeatSchema>;
 
+/** Lista de datas em ordem crescente e sem repeticao. */
+export const dateSetSchema = z
+  .array(isoDateSchema)
+  .refine((dates) => dates.every((date, i) => i === 0 || dates[i - 1] < date), {
+    message: 'Datas fora de ordem ou repetidas.',
+  });
+
 export const taskSchema = z.object({
   id: z.string().min(1),
   title: z.string(),
   repeat: repeatSchema,
-  /** Datas marcadas, na ordem em que foram gravadas. Pode ter repeticoes. */
-  history: z.array(isoDateSchema),
+  /** Datas marcadas como feitas, em ordem e sem repeticao. */
+  history: dateSetSchema,
   createdAt: isoDateSchema,
 });
 export type Task = z.infer<typeof taskSchema>;
