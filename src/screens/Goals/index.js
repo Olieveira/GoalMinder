@@ -121,8 +121,8 @@ export default function Goals() {
             <Feather name="target" size={RFPercentage(4)} color={THEME.COLORS.PRIMARY800} />
             <TitleAdvice>METAS</TitleAdvice>
           </GoalHeaderView>
-          {goals.map((item, i) => (
-            <GoalView key={i} animation="fadeInDown" duration={500}>
+          {goals.map((item) => (
+            <GoalView key={item.id} animation="fadeInDown" duration={500}>
               <Frame>
                 <IndicatorHeader>
                   <Feather

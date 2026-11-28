@@ -337,8 +337,8 @@ export default function Habits() {
 
           <HabitsView>
             <HabitsScrollView>
-              {habits.map((habito, index) => (
-                <DefaultView key={index}>
+              {habits.map((habito) => (
+                <DefaultView key={habito.id}>
                   <ShowHabits
                     item={habito}
                     now={now}

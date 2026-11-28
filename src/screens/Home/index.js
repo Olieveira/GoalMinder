@@ -348,7 +348,7 @@ export default function Home() {
                 <ChecksScroll>
                   {showing == 'lates' &&
                     checksLate.map((item, i) => (
-                      <GroupHabitsView key={i}>
+                      <GroupHabitsView key={item.habitId}>
                         <GroupHabitsHeader>
                           <GroupHabitsTitle>{item.habitTitle}</GroupHabitsTitle>
                           <MaterialIcons
@@ -365,7 +365,7 @@ export default function Home() {
                         {latesShowing[0] == i && (
                           <GroupHabitsBody>
                             {item.tasks.map((checks, index) => (
-                              <GroupCheckView key={index}>
+                              <GroupCheckView key={checks.taskId}>
                                 <GroupCheckHeader
                                   onPress={() =>
                                     latesShowing[1] == index
@@ -452,7 +452,7 @@ export default function Home() {
                 <ChecksScroll>
                   {showing == 'today' &&
                     checksToday.map((item, i) => (
-                      <GroupHabitsView key={i}>
+                      <GroupHabitsView key={item.habitId}>
                         <GroupHabitsHeader>
                           <GroupHabitsTitle>{item.habitTitle}</GroupHabitsTitle>
                           <MaterialIcons
@@ -469,7 +469,7 @@ export default function Home() {
                         {pendingShowing[0] == i && (
                           <GroupHabitsBody>
                             {item.tasks.map((checks, index) => (
-                              <GroupCheckView key={index}>
+                              <GroupCheckView key={checks.taskId}>
                                 <GroupCheckHeader
                                   onPress={() =>
                                     pendingShowing[1] == index

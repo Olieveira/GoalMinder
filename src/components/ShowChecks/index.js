@@ -138,6 +138,7 @@ export default function ShowChecks({
               onChangeText={onChangeText}
             />
             <Feather
+              testID="task-expand"
               name={expandChecksDisplay ? 'chevrons-up' : 'chevrons-down'}
               size={24}
               color={THEME.COLORS.ALERT900}
@@ -175,8 +176,8 @@ export default function ShowChecks({
                     </SimpleHorizontalView>
                     {showingOptionsRepeat && (
                       <OptionView animation={'fadeIn'} delay={80}>
-                        {REPEAT_OPTIONS.map((option, index) => (
-                          <OptionText key={index} onPress={() => handleSelectValue(option)}>
+                        {REPEAT_OPTIONS.map((option) => (
+                          <OptionText key={option.value} onPress={() => handleSelectValue(option)}>
                             {option.label}
                           </OptionText>
                         ))}
@@ -190,7 +191,7 @@ export default function ShowChecks({
         </FrameDataView>
       </HorizontalView>
 
-      <DeleteButton onPress={onDeleteCheck}>
+      <DeleteButton testID="task-delete" onPress={onDeleteCheck}>
         <Feather name="x-circle" size={RFPercentage(3.5)} color={THEME.COLORS.TEXT} />
       </DeleteButton>
     </BgView>

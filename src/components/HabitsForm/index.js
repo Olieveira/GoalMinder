@@ -144,8 +144,8 @@ export default function HabitsForm({ hideForm, showMessage, id, handleDelete }) 
             >
               <KeyboardAvoidingView behavior="position" enabled>
                 {form.links.length > 0 &&
-                  form.links.map((item, index) => (
-                    <DefaultView key={index}>
+                  form.links.map((item) => (
+                    <DefaultView key={item.goalId}>
                       <HorizontalGoalsView>
                         <Feather name="target" size={20} color={THEME.COLORS.ALERT900} />
                         <GoalsText>{item.label}</GoalsText>
@@ -228,10 +228,10 @@ export default function HabitsForm({ hideForm, showMessage, id, handleDelete }) 
               <KeyboardAvoidingView behavior="position" enabled>
                 {form.tasks.length > 0 &&
                   form.tasks.map((item, index) => (
-                    <DefaultView key={index} animation={'fadeIn'} duration={350}>
+                    <DefaultView key={item.id} animation={'fadeIn'} duration={350}>
                       <ShowChecks
                         placeholder={'Ex.: Ler 10 páginas.'}
-                        item={form.tasks[index]}
+                        item={item}
                         onChangeText={(text) => {
                           form.setTaskTitle(index, text);
                         }}

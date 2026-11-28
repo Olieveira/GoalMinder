@@ -129,8 +129,8 @@ export default function ShowHabits({ item, handleEdit, handleDelete, handleChang
               </HorizontalView>
 
               {expandGoalsDisplay &&
-                linkedGoals.map((item, index) => (
-                  <MultiplyItensView key={index} animation={'fadeIn'}>
+                linkedGoals.map((item) => (
+                  <MultiplyItensView key={item.id} animation={'fadeIn'}>
                     <SimpleView
                       style={{
                         marginBottom: RFPercentage(2.5),
@@ -192,7 +192,7 @@ export default function ShowHabits({ item, handleEdit, handleDelete, handleChang
               </HorizontalView>
               {expandChecksDisplay &&
                 item.tasks.map((check, index) => (
-                  <CheckValues key={index} animation={'fadeIn'}>
+                  <CheckValues key={check.id} animation={'fadeIn'}>
                     <CheckHeaders>
                       <HeaderLabel>{check.title}</HeaderLabel>
 
