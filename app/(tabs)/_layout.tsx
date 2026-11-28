@@ -20,9 +20,9 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveBackgroundColor: THEME.COLORS.BACKGROUND,
         tabBarInactiveBackgroundColor: THEME.COLORS.BACKGROUND,
-        // O app antigo usava THEME.COLORS.ALERT, que nao existe: a aba ativa fica
-        // com a cor padrao. Corrigido na etapa de regras e acabamento.
-        tabBarActiveTintColor: undefined,
+        // O app antigo pedia THEME.COLORS.ALERT, que nao existe; o amarelo do
+        // tema e o mais proximo.
+        tabBarActiveTintColor: THEME.COLORS.ALERT900,
         tabBarInactiveTintColor: THEME.COLORS.PRIMARY600,
         tabBarStyle: { backgroundColor: THEME.COLORS.BACKGROUND },
         tabBarShowLabel: false,
