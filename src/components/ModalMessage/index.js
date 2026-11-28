@@ -11,7 +11,24 @@ import THEME from '../../theme';
 import { RFPercentage } from 'react-native-responsive-fontsize';
 import { Feather } from '@expo/vector-icons';
 import { useState } from 'react';
-import { useEffect } from 'react';
+
+/** Icone e cor de cada tipo de mensagem. */
+const TYPE_STYLES = {
+  info: { icon: 'info', color: THEME.COLORS.BACKGROUND },
+  warning: { icon: 'alert-circle', color: THEME.COLORS.GOALS },
+  success: { icon: 'smile', color: THEME.COLORS.SUCCESS },
+};
+
+/**
+ * Icone e cor do tipo da mensagem, calculados a cada render (a mensagem pode
+ * mudar com o modal aberto).
+ *
+ * @param {string} type Tipo da mensagem.
+ * @returns {{ icon: string, color: string } | undefined}
+ */
+export function messageTypeStyle(type) {
+  return TYPE_STYLES[type];
+}
 
 /**
  * Retorna um componente que exibe mensagens com opções.
@@ -29,28 +46,20 @@ import { useEffect } from 'react';
  */
 export default function ModalMessage({ hide, yes, no, title, message, type, closeOnEnd }) {
   const [animation, setAnimation] = useState('fadeIn');
-  const [typeIcon, setTypeIcon] = useState('');
-  const [colorTheme, setColorTheme] = useState('');
-
-  useEffect(() => {
-    type == 'info' && setTypeIcon('info');
-    type == 'warning' && setTypeIcon('alert-circle');
-    type == 'success' && setTypeIcon('smile');
-
-    type == 'info' && setColorTheme(THEME.COLORS.BACKGROUND);
-    type == 'warning' && setColorTheme(THEME.COLORS.GOALS);
-    type == 'success' && setColorTheme(THEME.COLORS.SUCCESS);
-  }, []);
+  const typeStyle = messageTypeStyle(type);
+  const colorTheme = typeStyle?.color;
 
   return (
     <InactiveBG
       animation={animation}
       duration={300}
-      onAnimationEnd={animation == 'fadeOut' ? () => hide() : () => {}}
+      onAnimationEnd={animation === 'fadeOut' ? () => hide() : () => {}}
     >
       <CenterView>
         <TitleView>
-          {type !== undefined && <Feather name={typeIcon} size={24} color={colorTheme} />}
+          {typeStyle && (
+            <Feather testID="modal-type-icon" name={typeStyle.icon} size={24} color={colorTheme} />
+          )}
 
           <TitleMessage style={{ color: colorTheme }}>{title}</TitleMessage>
 
@@ -66,14 +75,14 @@ export default function ModalMessage({ hide, yes, no, title, message, type, clos
         <ButtonsView>
           <GenericButton
             icon={no !== undefined && 'x-circle'}
-            text={yes == undefined && no == undefined ? 'Fechar' : 'Não'}
+            text={yes === undefined && no === undefined ? 'Fechar' : 'Não'}
             backgroundColor={THEME.COLORS.GOALS}
             iconColor={THEME.COLORS.TEXT}
             txtColor={THEME.COLORS.TEXT}
             borderRadius={5}
             fontSize={RFPercentage(2.3)}
             fontFamily={THEME.FONTS.MEDIUM}
-            handleFunction={no !== undefined ? no() : () => setAnimation('fadeOut')}
+            handleFunction={no !== undefined ? no : () => setAnimation('fadeOut')}
             width={RFPercentage(17)}
             height={RFPercentage(5)}
           />
