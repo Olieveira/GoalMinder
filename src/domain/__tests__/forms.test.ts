@@ -20,10 +20,28 @@ import { occurrences } from '../recurrence';
 import { MESSAGES } from '../messages';
 
 describe('formulario de meta', () => {
-  it('exige meta e prazo, mas aceita so espacos', () => {
+  it('exige meta e prazo; texto so com espacos conta como vazio', () => {
     expect(isGoalInputValid({ title: '', deadline: 'x', indicators: [] })).toBe(false);
     expect(isGoalInputValid({ title: 'x', deadline: '', indicators: [] })).toBe(false);
-    expect(isGoalInputValid({ title: ' ', deadline: ' ', indicators: [] })).toBe(true);
+    expect(isGoalInputValid({ title: ' ', deadline: 'x', indicators: [] })).toBe(false);
+    expect(isGoalInputValid({ title: 'x', deadline: ' \n ', indicators: [] })).toBe(false);
+    expect(isGoalInputValid({ title: ' x ', deadline: ' 1 ano', indicators: [] })).toBe(true);
+  });
+
+  it('grava meta e prazo sem espacos nas pontas', () => {
+    const input = { title: '  Correr ', deadline: ' 1 ano ', indicators: [] };
+    expect(createGoal(input, 'g', '2026-11-26')).toMatchObject({
+      title: 'Correr',
+      deadline: '1 ano',
+    });
+    const goal: Goal = {
+      id: 'g',
+      title: 'A',
+      deadline: 'x',
+      indicators: [],
+      createdAt: '2026-01-02',
+    };
+    expect(applyGoalEdit(goal, input)).toMatchObject({ title: 'Correr', deadline: '1 ano' });
   });
 
   it('cadastro descarta indicador nunca preenchido e mantem o apagado ("")', () => {
@@ -77,6 +95,20 @@ describe('formulario de habito', () => {
     expect(isHabitEditValid(input)).toBe(false);
     expect(isHabitEditValid({ ...input, tasks: [task('Ler')] })).toBe(true);
     expect(isHabitEditValid({ ...input, title: '' })).toBe(false);
+  });
+
+  it('nome e tarefa so com espacos contam como vazios', () => {
+    const input = { title: '   ', goalIds: [], tasks: [task('Ler')] };
+    expect(isNewHabitInputValid(input)).toBe(false);
+    expect(isHabitEditValid(input)).toBe(false);
+    expect(isHabitEditValid({ ...input, title: 'Leitura', tasks: [task('  ')] })).toBe(false);
+    const created = createHabit(
+      { title: ' Leitura ', goalIds: [], tasks: [task(' Ler '), task('  ')] },
+      'h',
+      '2026-11-26',
+    );
+    expect(created.title).toBe('Leitura');
+    expect(created.tasks.map((t) => t.title)).toEqual(['Ler']);
   });
 
   describe('edicao com repeticao alterada', () => {
