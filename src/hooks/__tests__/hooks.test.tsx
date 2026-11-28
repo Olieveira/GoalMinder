@@ -100,7 +100,10 @@ describe('store e hooks de leitura', () => {
       },
       { wrapper },
     );
-    expect(result.current.activities.late[0].tasks[0].dates).toEqual(['2026-11-25']);
+    expect(result.current.activities.late[0].tasks[0]).toMatchObject({
+      date: '2026-11-25',
+      olderLate: 0,
+    });
     expect(result.current.activities.pending[0].tasks.map((t) => t.title)).toEqual([
       'Alongar',
       'Tenis',
@@ -108,8 +111,8 @@ describe('store e hooks de leitura', () => {
     expect(result.current.occurrences).toEqual({
       title: 'Alongar',
       items: [
-        { date: '2026-11-25', done: false },
-        { date: '2026-11-26', done: false },
+        { date: '2026-11-25', done: false, skipped: false },
+        { date: '2026-11-26', done: false, skipped: false },
       ],
     });
     expect(result.current.linked.map((g) => g.id)).toEqual(['g1']);
@@ -117,23 +120,38 @@ describe('store e hooks de leitura', () => {
 });
 
 describe('acoes de habito', () => {
-  it('marca pela Home e pela aba Habitos com as regras de cada tela', async () => {
+  it('marca e desmarca a data, sem duplicar', async () => {
     const { wrapper } = await setup();
     const { result } = await renderHook(
       () => ({ actions: useHabitActions(), habits: useHabits() }),
       { wrapper },
     );
 
-    await act(() => result.current.actions.markFromHome('h1', 'h1:0', '2026-11-25'));
-    expect(result.current.habits[0].tasks[0]).toMatchObject({
-      done: true,
-      history: ['2026-11-25'],
-    });
+    await act(() => result.current.actions.toggleMark('h1', 'h1:0', '2026-11-26'));
+    await act(() => result.current.actions.toggleMark('h1', 'h1:0', '2026-11-25'));
+    expect(result.current.habits[0].tasks[0].history).toEqual(['2026-11-25', '2026-11-26']);
+    expect(result.current.habits[0].tasks[0]).not.toHaveProperty('done');
+    expect((await stored()).habits[0].tasks[0].history).toEqual(['2026-11-25', '2026-11-26']);
 
-    await act(() => result.current.actions.toggleFromHabits('h1', 'h1:0', '2026-11-25'));
-    expect(result.current.habits[0].tasks[0]).toMatchObject({ done: false, history: [] });
+    await act(() => result.current.actions.toggleMark('h1', 'h1:0', '2026-11-25'));
+    expect(result.current.habits[0].tasks[0].history).toEqual(['2026-11-26']);
+    expect((await stored()).habits[0].tasks[0].history).toEqual(['2026-11-26']);
+  });
+});
 
-    expect((await stored()).habits[0].tasks[0].history).toEqual([]);
+describe('pular atrasadas', () => {
+  it('grava skippedUntil e tira a tarefa das atrasadas', async () => {
+    const { wrapper } = await setup();
+    const { result } = await renderHook(
+      () => ({ actions: useHabitActions(), activities: useActivities(NOW) }),
+      { wrapper },
+    );
+    expect(result.current.activities.late).toHaveLength(1);
+
+    await act(() => result.current.actions.skipLate('h1', 'h1:0'));
+
+    expect(result.current.activities.late).toEqual([]);
+    expect((await stored()).habits[0].tasks[0].skippedUntil).toBe('2026-11-25');
   });
 });
 
@@ -168,6 +186,18 @@ describe('formulario de meta', () => {
       indicators: ['Livro'],
       createdAt: '2026-11-26',
     });
+  });
+
+  it('edicao de meta sem indicadores mostra um campo, como no cadastro', async () => {
+    const { store, wrapper } = await setup();
+    await act(() =>
+      store.update((data) => ({
+        ...data,
+        goals: [{ ...data.goals[0], indicators: [] }],
+      })),
+    );
+    const { result } = await renderHook(() => useGoalForm('g1'), { wrapper });
+    expect(result.current.indicatorCount).toBe(1);
   });
 
   it('edita a partir dos valores gravados e exclui desvinculando os habitos', async () => {
@@ -242,9 +272,10 @@ describe('formulario de habito', () => {
           id: 'uuid-1',
           title: 'Beber 2L',
           repeat: 'daily',
-          done: false,
           history: [],
           createdAt: '2026-11-26',
+          startsOn: '2026-11-26',
+          skippedUntil: null,
         },
       ],
     });
@@ -264,7 +295,7 @@ describe('formulario de habito', () => {
       ok: false,
       message: {
         title: 'OPS!',
-        message: 'Preencha os campos para editar uma meta!',
+        message: 'Preencha os campos para editar um hábito!',
         type: 'warning',
       },
     });

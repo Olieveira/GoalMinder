@@ -1,69 +1,76 @@
 import type { Habit, IsoDate, Repeat, Task } from '../data/schema';
-import { isoToLocalDate, toIsoDate } from './dates';
+import { addDays, addMonths, toIsoDate } from './dates';
 
 /**
- * Regras de recorrencia como o app antigo calcula hoje, inclusive o que esta
- * errado (os testes registram cada caso). Nao "conserte" aqui sem mudar o teste
- * junto: as correcoes ficam para a etapa de regras.
+ * Regras de recorrencia: quais datas cada tarefa cobra ate hoje e o que a Home
+ * mostra como atrasado e pendente.
  */
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** Intervalo em dias. Mensal e 30 dias fixos; `none` e `off` sao zero (tarefa unica). */
-export function intervalDays(repeat: Repeat): number {
+/** k-esima ocorrencia (a partir de zero) de uma tarefa que repete. */
+function nthOccurrence(start: IsoDate, repeat: Exclude<Repeat, 'once'>, k: number): IsoDate {
   switch (repeat) {
-    case 'monthly':
-      return 30;
-    case 'weekly':
-      return 7;
     case 'daily':
-      return 1;
-    default:
-      return 0;
+      return addDays(start, k);
+    case 'weekly':
+      return addDays(start, 7 * k);
+    case 'monthly':
+      return addMonths(start, k);
   }
 }
 
-/** Meia-noite local de hoje, como `now.setHours(0, 0, 0, 0)` no codigo antigo. */
-function startOfDay(now: Date): Date {
-  const today = new Date(now.getTime());
-  today.setHours(0, 0, 0, 0);
-  return today;
-}
-
 /**
- * Diferenca em dias entre duas datas, arredondada. Usa `Math.abs`: uma data de
- * criacao no futuro conta como se fosse no passado.
+ * Datas em que a tarefa deveria ter sido feita ate hoje, contadas em dias de
+ * calendario a partir de `startsOn` (sem efeito de horario de verao). Mensal
+ * segue o mes civil, no mesmo dia (ou no ultimo dia, em mes mais curto). Tarefa
+ * que so comeca no futuro ainda nao tem nenhuma.
  */
-export function diffDays(a: Date, b: Date): number {
-  return Math.round(Math.abs(a.getTime() - b.getTime()) / DAY_MS);
-}
-
-/**
- * Datas em que a tarefa deveria ter sido feita ate hoje.
- *
- * Soma o intervalo em milissegundos (24h por dia) a partir da meia-noite da
- * criacao. Em fuso com horario de verao isso repete ou desloca datas.
- */
-export function occurrences(task: Pick<Task, 'createdAt' | 'repeat'>, now: Date): IsoDate[] {
-  const interval = intervalDays(task.repeat);
-  const created = isoToLocalDate(task.createdAt);
-  const count = interval !== 0 ? Math.floor(diffDays(created, startOfDay(now)) / interval) + 1 : 1;
+export function occurrences(task: Pick<Task, 'startsOn' | 'repeat'>, now: Date): IsoDate[] {
+  const today = toIsoDate(now);
+  if (task.startsOn > today) return [];
+  if (task.repeat === 'once') return [task.startsOn];
 
   const dates: IsoDate[] = [];
-  for (let j = 0; j < count; j++) {
-    dates.push(toIsoDate(new Date(created.getTime() + interval * j * DAY_MS)));
+  for (let k = 0; ; k++) {
+    const date = nthOccurrence(task.startsOn, task.repeat, k);
+    if (date > today) return dates;
+    dates.push(date);
   }
-  return dates;
 }
 
-export type Occurrence = { date: IsoDate; done: boolean };
+/** Ocorrencia dispensada: nao feita e ate `skippedUntil` (ver `skipLate`). */
+function isSkipped(task: Pick<Task, 'skippedUntil'>, date: IsoDate): boolean {
+  return task.skippedUntil !== null && date <= task.skippedUntil;
+}
 
-/** Ocorrencias com a indicacao de marcadas, como a lista de datas da aba Habitos. */
-export function occurrencesWithStatus(
-  task: Pick<Task, 'createdAt' | 'repeat' | 'history'>,
-  now: Date,
-): Occurrence[] {
-  return occurrences(task, now).map((date) => ({ date, done: task.history.includes(date) }));
+type StatusTask = Pick<Task, 'startsOn' | 'repeat' | 'history' | 'skippedUntil'>;
+
+export type Occurrence = {
+  date: IsoDate;
+  done: boolean;
+  /** Nao feita, mas dispensada com "pular". */
+  skipped: boolean;
+};
+
+/** Ocorrencias com a indicacao de marcadas e puladas (lista de datas da aba Habitos). */
+export function occurrencesWithStatus(task: StatusTask, now: Date): Occurrence[] {
+  const history = new Set(task.history);
+  return occurrences(task, now).map((date) => {
+    const done = history.has(date);
+    return { date, done, skipped: !done && isSkipped(task, date) };
+  });
+}
+
+/** Tarefa em dia: toda ocorrencia ate hoje foi feita ou pulada. */
+export function isTaskUpToDate(task: StatusTask, now: Date): boolean {
+  return occurrencesWithStatus(task, now).every((item) => item.done || item.skipped);
+}
+
+/**
+ * Pula as atrasadas: toda ocorrencia anterior a hoje que nao foi feita deixa de
+ * contar como atrasada. Elas continuam podendo ser marcadas na lista de datas.
+ */
+export function skipLate<T extends Pick<Task, 'skippedUntil'>>(task: T, now: Date): T {
+  return { ...task, skippedUntil: addDays(toIsoDate(now), -1) };
 }
 
 export type ActivityTask = {
@@ -71,8 +78,10 @@ export type ActivityTask = {
   taskIndex: number;
   title: string;
   repeat: Repeat;
-  /** Datas nao marcadas, em ordem. */
-  dates: IsoDate[];
+  /** Data mostrada: a de hoje (pendentes) ou a atrasada mais recente. */
+  date: IsoDate;
+  /** Atrasadas mais antigas que nao aparecem (so em atrasadas). */
+  olderLate: number;
 };
 
 export type ActivityGroup = {
@@ -82,45 +91,51 @@ export type ActivityGroup = {
 };
 
 export type Activities = {
-  /** Toda ocorrencia nao marcada que nao e de hoje (inclui datas futuras, por causa do `Math.abs`). */
+  /** Uma entrada por tarefa com atrasadas (nao feitas nem puladas): a mais recente. */
   late: ActivityGroup[];
   /** Ocorrencias de hoje nao marcadas. */
   pending: ActivityGroup[];
 };
 
-function pushDate(groups: ActivityGroup[], habit: Habit, task: Task, index: number, date: IsoDate) {
+function pushTask(groups: ActivityGroup[], habit: Habit, entry: ActivityTask) {
   let group = groups[groups.length - 1];
   if (!group || group.habitId !== habit.id) {
     group = { habitId: habit.id, habitTitle: habit.title, tasks: [] };
     groups.push(group);
   }
-  let entry = group.tasks[group.tasks.length - 1];
-  if (!entry || entry.taskId !== task.id) {
-    entry = {
-      taskId: task.id,
-      taskIndex: index,
-      title: task.title,
-      repeat: task.repeat,
-      dates: [],
-    };
-    group.tasks.push(entry);
-  }
-  entry.dates.push(date);
+  group.tasks.push(entry);
 }
 
 /** Atividades atrasadas e pendentes da Home, agrupadas por habito e por tarefa. */
 export function computeActivities(habits: Habit[], now: Date): Activities {
-  const today = toIsoDate(startOfDay(now));
+  const today = toIsoDate(now);
   const late: ActivityGroup[] = [];
   const pending: ActivityGroup[] = [];
 
   for (const habit of habits) {
-    habit.tasks.forEach((task, index) => {
-      for (const date of occurrences(task, now)) {
-        if (task.history.includes(date)) continue;
-        pushDate(date === today ? pending : late, habit, task, index, date);
+    habit.tasks.forEach((task, taskIndex) => {
+      const base = { taskId: task.id, taskIndex, title: task.title, repeat: task.repeat };
+      const open = occurrencesWithStatus(task, now).filter((item) => !item.done && !item.skipped);
+      const lateDates = open.filter((item) => item.date < today);
+      if (lateDates.length > 0) {
+        pushTask(late, habit, {
+          ...base,
+          date: lateDates[lateDates.length - 1].date,
+          olderLate: lateDates.length - 1,
+        });
+      }
+      if (open.some((item) => item.date === today)) {
+        pushTask(pending, habit, { ...base, date: today, olderLate: 0 });
       }
     });
   }
   return { late, pending };
+}
+
+/**
+ * A Home mostra as boas-vindas so quando nao ha nenhum habito. Com habitos, mas
+ * nada atrasado nem pendente, ela mostra as atividades vazias ("Parabens!").
+ */
+export function homeShowsWelcome(habits: Habit[]): boolean {
+  return habits.length === 0;
 }

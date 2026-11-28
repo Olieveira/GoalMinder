@@ -2,30 +2,27 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router/js-tabs';
 import { Platform } from 'react-native';
 
+import { TAB_TITLES as TITLES } from '../../src/domain/labels';
 import THEME from '../../src/theme';
 
-const TITLES: Record<string, string> = { index: 'HOME', goals: 'METAS', habits: 'METAS' };
-
-/**
- * As tres abas, com as mesmas opcoes de antes (inclusive o titulo "METAS" na
- * aba Habitos, que aparece no titulo da pagina no web).
- */
+/** As tres abas. O titulo aparece no titulo da pagina no web. */
 export default function TabsLayout() {
   return (
     <Tabs
       // No web o React Navigation usava o titulo da aba focada como titulo da pagina.
       screenListeners={({ route }) => ({
         focus: () => {
-          if (Platform.OS === 'web') document.title = TITLES[route.name] ?? route.name;
+          if (Platform.OS === 'web')
+            document.title = TITLES[route.name as keyof typeof TITLES] ?? route.name;
         },
       })}
       screenOptions={{
         headerShown: false,
         tabBarActiveBackgroundColor: THEME.COLORS.BACKGROUND,
         tabBarInactiveBackgroundColor: THEME.COLORS.BACKGROUND,
-        // O app antigo usava THEME.COLORS.ALERT, que nao existe: a aba ativa fica
-        // com a cor padrao. Corrigido na etapa de regras e acabamento.
-        tabBarActiveTintColor: undefined,
+        // O app antigo pedia THEME.COLORS.ALERT, que nao existe; o amarelo do
+        // tema e o mais proximo.
+        tabBarActiveTintColor: THEME.COLORS.ALERT900,
         tabBarInactiveTintColor: THEME.COLORS.PRIMARY600,
         tabBarStyle: { backgroundColor: THEME.COLORS.BACKGROUND },
         tabBarShowLabel: false,

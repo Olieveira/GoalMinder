@@ -19,7 +19,7 @@ import {
   ChecksDataHeader,
   ChecksDataTitle,
   ChecksDataBody,
-  ChecksDataScroll,
+  ChecksDataList,
   ChecksOptionView,
   ChecksDataOption,
   CheckName,
@@ -36,6 +36,7 @@ import { useNavigation, useRouter } from 'expo-router';
 import { useHabits } from '../../hooks/useAppData';
 import { useHabitActions } from '../../hooks/useHabitActions';
 import { useTaskOccurrences } from '../../hooks/useActivities';
+import { useFocusNow } from '../../hooks/useFocusNow';
 import { useFlashMessage, useMessageModal } from '../../hooks/useMessageModal';
 import { formatDateBR } from '../../domain/dates';
 import { marksDirectly } from '../../domain/marking';
@@ -49,6 +50,8 @@ export default function Habits() {
   // hábitos cadastrados
   const habits = useHabits();
   const habitActions = useHabitActions();
+  // data atual, renovada a cada foco (mostra quais tarefas estao em dia)
+  const now = useFocusNow();
 
   // o formulario abre como rota modal
   const router = useRouter();
@@ -90,8 +93,8 @@ export default function Habits() {
   }
 
   /**
-   * Marca a tarefa: sem repetição marca direto na data de criação; com repetição
-   * (inclusive "Nenhum") abre a lista de datas.
+   * Marca a tarefa: tarefa única marca direto na sua data; com repetição
+   * abre a lista de datas.
    *
    * @param {object} habito Hábito da tarefa.
    * @param {number} checkIndex Posição da tarefa no hábito.
@@ -101,7 +104,7 @@ export default function Habits() {
 
     if (marksDirectly(task.repeat)) {
       animate();
-      habitActions.toggleFromHabits(habito.id, task.id, task.createdAt);
+      habitActions.toggleMark(habito.id, task.id, task.startsOn);
     } else {
       // como no app antigo, o mesmo toque abre ou fecha a lista de datas
       setCheckDialog((current) =>
@@ -334,10 +337,11 @@ export default function Habits() {
 
           <HabitsView>
             <HabitsScrollView>
-              {habits.map((habito, index) => (
-                <DefaultView key={index}>
+              {habits.map((habito) => (
+                <DefaultView key={habito.id}>
                   <ShowHabits
                     item={habito}
+                    now={now}
                     handleEdit={() => {
                       changeDisplayForm(habito.id);
                     }}
@@ -408,32 +412,30 @@ export default function Habits() {
             </ChecksDataHeader>
             <ChecksDataBody>
               <CheckName>{checkDataOptions.title}</CheckName>
-              <ChecksDataScroll>
-                {checkDataOptions.items.map((item, i) => (
+              <ChecksDataList
+                data={checkDataOptions.items}
+                keyExtractor={(item) => item.date}
+                initialNumToRender={20}
+                renderItem={({ item, index: i }) => (
                   <ChecksOptionView
-                    key={i}
-                    style={{ backgroundColor: i % 2 == 0 ? THEME.COLORS.PRIMARY600 : null }}
+                    style={{ backgroundColor: i % 2 === 0 ? THEME.COLORS.PRIMARY600 : null }}
                   >
                     <ChecksDataOption
-                      style={{ color: i % 2 == 0 ? THEME.COLORS.PRIMARY900 : THEME.COLORS.TEXT }}
+                      style={{ color: i % 2 === 0 ? THEME.COLORS.PRIMARY900 : THEME.COLORS.TEXT }}
                     >
-                      {i + 1 + ' - ' + formatDateBR(item.date)}
+                      {i + 1 + ' - ' + formatDateBR(item.date) + (item.skipped ? ' (pulada)' : '')}
                     </ChecksDataOption>
                     <Feather
                       onPress={() =>
-                        habitActions.toggleFromHabits(
-                          checkDialog.habitId,
-                          checkDialog.taskId,
-                          item.date,
-                        )
+                        habitActions.toggleMark(checkDialog.habitId, checkDialog.taskId, item.date)
                       }
-                      name={item.done ? 'x-square' : 'square'}
+                      name={item.done ? 'x-square' : item.skipped ? 'skip-forward' : 'square'}
                       size={RFPercentage(2.6)}
                       color={item.done ? THEME.COLORS.TEXT : THEME.COLORS.ALERT900}
                     />
                   </ChecksOptionView>
-                ))}
-              </ChecksDataScroll>
+                )}
+              />
             </ChecksDataBody>
           </ChecksDataContainer>
         </AlphaBg>
@@ -441,6 +443,7 @@ export default function Habits() {
 
       {modal.current && (
         <ModalMessage
+          key={modal.current.id}
           hide={modal.hide}
           yes={modal.current.yes}
           title={modal.current.title}

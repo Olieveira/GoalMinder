@@ -17,6 +17,7 @@ import Input from '../Input';
 import CircleAdd from '../Buttons/CircleAdd';
 import { Keyboard, KeyboardAvoidingView } from 'react-native';
 import { useHabitForm } from '../../hooks/useHabitForm';
+import { MESSAGES } from '../../domain/messages';
 import { RFPercentage } from 'react-native-responsive-fontsize';
 import GenericButton from '../Buttons/Generic';
 import THEME from '../../theme';
@@ -116,7 +117,7 @@ export default function HabitsForm({ hideForm, showMessage, id, handleDelete }) 
                 onPress={() =>
                   showMessage(
                     'RELACIONAR METAS',
-                    'Vincule seu hábito com as metas cadastradas!\n\nIsso facilitará a vizualização e o acompanhamento de seu progresso!',
+                    'Vincule seu hábito com as metas cadastradas!\n\nIsso facilitará a visualização e o acompanhamento de seu progresso!',
                     'info',
                   )
                 }
@@ -143,8 +144,8 @@ export default function HabitsForm({ hideForm, showMessage, id, handleDelete }) 
             >
               <KeyboardAvoidingView behavior="position" enabled>
                 {form.links.length > 0 &&
-                  form.links.map((item, index) => (
-                    <DefaultView key={index}>
+                  form.links.map((item) => (
+                    <DefaultView key={item.goalId}>
                       <HorizontalGoalsView>
                         <Feather name="target" size={20} color={THEME.COLORS.ALERT900} />
                         <GoalsText>{item.label}</GoalsText>
@@ -227,10 +228,10 @@ export default function HabitsForm({ hideForm, showMessage, id, handleDelete }) 
               <KeyboardAvoidingView behavior="position" enabled>
                 {form.tasks.length > 0 &&
                   form.tasks.map((item, index) => (
-                    <DefaultView key={index} animation={'fadeIn'} duration={350}>
+                    <DefaultView key={item.id} animation={'fadeIn'} duration={350}>
                       <ShowChecks
                         placeholder={'Ex.: Ler 10 páginas.'}
-                        item={form.tasks[index]}
+                        item={item}
                         onChangeText={(text) => {
                           form.setTaskTitle(index, text);
                         }}
@@ -330,15 +331,11 @@ export default function HabitsForm({ hideForm, showMessage, id, handleDelete }) 
                 fontSize={RFPercentage(2.3)}
                 fontFamily={THEME.FONTS.MEDIUM}
                 handleFunction={() => {
-                  showMessage(
-                    'CONFIRMAÇÃO',
-                    'Tem certeza que deseja excluir essa meta?',
-                    'warning',
-                    () => {
-                      handleDelete(id);
-                      hideForm();
-                    },
-                  );
+                  const { title, message, type } = MESSAGES.habitDeleteConfirmation;
+                  showMessage(title, message, type, () => {
+                    handleDelete(id);
+                    hideForm();
+                  });
                 }}
                 width={RFPercentage(20)}
               />

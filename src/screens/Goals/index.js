@@ -25,8 +25,9 @@ import cloudsBg from '../../assets/cloudsBg.png';
 import CircleAdd from '../../components/Buttons/CircleAdd';
 import { useNavigation, useRouter } from 'expo-router';
 import { useGoals } from '../../hooks/useAppData';
-import { formatCreatedAtLegacy } from '../../domain/dates';
+import { formatDateBR } from '../../domain/dates';
 import { useGoalActions } from '../../hooks/useGoalActions';
+import { MESSAGES } from '../../domain/messages';
 import { useFlashMessage, useMessageModal } from '../../hooks/useMessageModal';
 import { Feather } from '@expo/vector-icons';
 import { RFPercentage } from 'react-native-responsive-fontsize';
@@ -76,12 +77,8 @@ export default function Goals() {
 
     await goalActions.removeAll();
 
-    modal.hide(); // esconde a mensagem de confirmação de exclusão
-
-    setTimeout(
-      () => showInfo('SUCESSO', 'Todas as metas foram excluídas com sucesso!', 'success'),
-      100,
-    );
+    // a mensagem de sucesso substitui a de confirmação (o modal remonta pela key)
+    modal.show(MESSAGES.goalsDeletedAll);
   }
 
   /**
@@ -121,8 +118,8 @@ export default function Goals() {
             <Feather name="target" size={RFPercentage(4)} color={THEME.COLORS.PRIMARY800} />
             <TitleAdvice>METAS</TitleAdvice>
           </GoalHeaderView>
-          {goals.map((item, i) => (
-            <GoalView key={i} animation="fadeInDown" duration={500}>
+          {goals.map((item) => (
+            <GoalView key={item.id} animation="fadeInDown" duration={500}>
               <Frame>
                 <IndicatorHeader>
                   <Feather
@@ -160,7 +157,7 @@ export default function Goals() {
                       size={RFPercentage(3.5)}
                       color={THEME.COLORS.BACKGROUND}
                     />
-                    <DataText>{formatCreatedAtLegacy(item.createdAt)}</DataText>
+                    <DataText>{formatDateBR(item.createdAt)}</DataText>
                   </GoalView>
                   <GoalView>
                     <Feather
@@ -276,6 +273,7 @@ export default function Goals() {
       </CenterAdvice>
       {modal.current && (
         <ModalMessage
+          key={modal.current.id}
           hide={modal.hide}
           yes={modal.current.yes}
           title={modal.current.title}

@@ -1,10 +1,6 @@
-/**
- * Mensagens mostradas no ModalMessage, com os textos atuais (inclusive os que
- * falam "meta" no formulario de habito e o tipo "confirmation", que nao existe e
- * deixa a mensagem sem icone e sem cor).
- */
+/** Mensagens mostradas no ModalMessage. */
 
-export type MessageType = 'info' | 'warning' | 'success' | 'confirmation';
+export type MessageType = 'info' | 'warning' | 'success';
 
 export type Message = {
   title: string;
@@ -25,7 +21,7 @@ export const MESSAGES = {
     message: 'Preencha os campos para editar uma meta!',
     type: 'warning',
   },
-  goalDeleted: { title: 'SUCESSO', message: 'Meta excluída com sucesso!', type: 'confirmation' },
+  goalDeleted: { title: 'SUCESSO', message: 'Meta excluída com sucesso!', type: 'success' },
   goalNotFound: {
     title: 'ID não encontrado!',
     message: 'Se o item selecionado existir e esse erro persistir, contacte o desenvolvedor!',
@@ -39,13 +35,18 @@ export const MESSAGES = {
   habitCreated: { title: 'SUCESSO', message: 'Hábito cadastrado com sucesso!', type: 'success' },
   habitCreateInvalid: {
     title: 'OPS!',
-    message: 'Preencha os campos para cadastrar uma meta!',
+    message: 'Preencha os campos para cadastrar um hábito!',
     type: 'warning',
   },
   habitEdited: { title: 'SUCESSO!', message: 'Hábito editado com sucesso!', type: 'success' },
   habitEditInvalid: {
     title: 'OPS!',
-    message: 'Preencha os campos para editar uma meta!',
+    message: 'Preencha os campos para editar um hábito!',
+    type: 'warning',
+  },
+  habitDeleteConfirmation: {
+    title: 'CONFIRMAÇÃO',
+    message: 'Tem certeza que deseja excluir esse hábito?',
     type: 'warning',
   },
   habitDeleted: { title: 'SUCESSO', message: 'Item excluído com sucesso!', type: 'success' },
@@ -73,6 +74,21 @@ export function backupImportConfirmation(goals: number, habits: number): Message
     message: `Importar ${goals} ${goals === 1 ? 'meta' : 'metas'} e ${habits} ${
       habits === 1 ? 'hábito' : 'hábitos'
     }? As metas e hábitos atuais serão substituídos.`,
+    type: 'warning',
+  };
+}
+
+/** Contador de atrasadas de uma tarefa na Home. */
+export function lateCountLabel(count: number): string {
+  return `${count} ${count === 1 ? 'atrasada' : 'atrasadas'}`;
+}
+
+/** Confirmacao antes de pular as atrasadas de uma tarefa. */
+export function skipLateConfirmation(taskTitle: string, count: number): Message {
+  const what = count === 1 ? 'a atividade atrasada' : `as ${count} atividades atrasadas`;
+  return {
+    title: 'CONFIRMAÇÃO',
+    message: `Pular ${what} de "${taskTitle}"? Elas deixam de aparecer como atrasadas, mas ainda podem ser marcadas na aba Hábitos.`,
     type: 'warning',
   };
 }

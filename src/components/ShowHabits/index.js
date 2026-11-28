@@ -20,8 +20,9 @@ import THEME from '../../theme';
 import { useEffect, useState } from 'react';
 import { LayoutAnimation } from 'react-native';
 import { useLinkedGoals } from '../../hooks/useActivities';
-import { formatCreatedAtLegacy } from '../../domain/dates';
-import { habitListHasRepeat, habitListRepeatLabel } from '../../domain/labels';
+import { formatDateBR } from '../../domain/dates';
+import { hasRepeat, repeatLabel } from '../../domain/labels';
+import { isTaskUpToDate } from '../../domain/recurrence';
 import { RFPercentage } from 'react-native-responsive-fontsize';
 import { View } from 'react-native-animatable';
 import { useNavigation } from 'expo-router';
@@ -37,9 +38,11 @@ import { useNavigation } from 'expo-router';
  *
  * @param {function} handleChangeBox Function chamada ao marcar um checkBox.
  *
+ * @param {Date} now Data atual (a caixinha mostra se a tarefa esta em dia).
+ *
  * @returns {JSX.Element}
  */
-export default function ShowHabits({ item, handleEdit, handleDelete, handleChangeBox }) {
+export default function ShowHabits({ item, handleEdit, handleDelete, handleChangeBox, now }) {
   const [expandGoalsDisplay, setExpandGoalsDisplay] = useState(false);
   const [expandChecksDisplay, setExpandCheckDisplay] = useState(false);
 
@@ -126,8 +129,8 @@ export default function ShowHabits({ item, handleEdit, handleDelete, handleChang
               </HorizontalView>
 
               {expandGoalsDisplay &&
-                linkedGoals.map((item, index) => (
-                  <MultiplyItensView key={index} animation={'fadeIn'}>
+                linkedGoals.map((item) => (
+                  <MultiplyItensView key={item.id} animation={'fadeIn'}>
                     <SimpleView
                       style={{
                         marginBottom: RFPercentage(2.5),
@@ -153,7 +156,7 @@ export default function ShowHabits({ item, handleEdit, handleDelete, handleChang
                       </SimpleView>
                       <SimpleView>
                         <Feather name="calendar" size={20} color={THEME.COLORS.ALERT900} />
-                        <FrameLabel>{formatCreatedAtLegacy(item.createdAt)}</FrameLabel>
+                        <FrameLabel>{formatDateBR(item.createdAt)}</FrameLabel>
                       </SimpleView>
                     </SimpleHorizontalView>
                   </MultiplyItensView>
@@ -189,7 +192,7 @@ export default function ShowHabits({ item, handleEdit, handleDelete, handleChang
               </HorizontalView>
               {expandChecksDisplay &&
                 item.tasks.map((check, index) => (
-                  <CheckValues key={index} animation={'fadeIn'}>
+                  <CheckValues key={check.id} animation={'fadeIn'}>
                     <CheckHeaders>
                       <HeaderLabel>{check.title}</HeaderLabel>
 
@@ -201,7 +204,7 @@ export default function ShowHabits({ item, handleEdit, handleDelete, handleChang
                           iterationDelay={1500}
                         >
                           <Feather
-                            name={check.done ? 'check-square' : 'square'}
+                            name={isTaskUpToDate(check, now) ? 'check-square' : 'square'}
                             size={20}
                             color={THEME.COLORS.ALERT900}
                           />
@@ -211,9 +214,9 @@ export default function ShowHabits({ item, handleEdit, handleDelete, handleChang
 
                     <CheckHorizontalView>
                       <CheckVerticalView>
-                        <HeaderLabel>{habitListRepeatLabel(check.repeat)}</HeaderLabel>
+                        <HeaderLabel>{repeatLabel(check.repeat)}</HeaderLabel>
                         <Feather
-                          name={habitListHasRepeat(check.repeat) ? 'repeat' : 'shuffle'}
+                          name={hasRepeat(check.repeat) ? 'repeat' : 'shuffle'}
                           size={20}
                           color={THEME.COLORS.ALERT900}
                         />

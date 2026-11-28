@@ -1,59 +1,35 @@
 import type { Habit, Task } from '../../data/schema';
-import { markFromHome, marksDirectly, toggleFromHabits, updateTask } from '../marking';
-
-const NOW = new Date(2026, 10, 26, 9);
+import { marksDirectly, toggleMark, updateTask } from '../marking';
 
 const daily: Task = {
   id: 't',
   title: 'Ler',
   repeat: 'daily',
-  done: false,
   history: [],
   createdAt: '2026-11-25',
+  startsOn: '2026-11-25',
+  skippedUntil: null,
 };
 
-describe('marcacao pela Home', () => {
-  it('inverte done e acrescenta a data', () => {
-    expect(markFromHome(daily, '2026-11-25')).toEqual({
-      ...daily,
-      done: true,
-      history: ['2026-11-25'],
-    });
+describe('marcacao (Home e aba Habitos)', () => {
+  it('marca a data mantendo o historico em ordem', () => {
+    const first = toggleMark(daily, '2026-11-26');
+    expect(first).toEqual({ ...daily, history: ['2026-11-26'] });
+    expect(toggleMark(first, '2026-11-25').history).toEqual(['2026-11-25', '2026-11-26']);
   });
 
-  it('nunca desmarca: a mesma data entra de novo e done volta a false', () => {
-    const once = markFromHome(daily, '2026-11-25');
-    const twice = markFromHome(once, '2026-11-25');
-    expect(twice.history).toEqual(['2026-11-25', '2026-11-25']);
-    expect(twice.done).toBe(false);
+  it('marcar de novo a mesma data desmarca em vez de duplicar', () => {
+    const once = toggleMark(daily, '2026-11-25');
+    expect(toggleMark(once, '2026-11-25')).toEqual({ ...daily, history: [] });
   });
 
-  it('marca done mesmo com outras ocorrencias em aberto', () => {
-    expect(markFromHome(daily, '2026-11-26').done).toBe(true);
-  });
-});
-
-describe('marcacao pela aba Habitos', () => {
-  it('acrescenta a data e so marca done com todas as ocorrencias feitas', () => {
-    const first = toggleFromHabits(daily, '2026-11-25', NOW);
-    expect(first).toEqual({ ...daily, done: false, history: ['2026-11-25'] });
-
-    const second = toggleFromHabits(first, '2026-11-26', NOW);
-    expect(second).toEqual({ ...daily, done: true, history: ['2026-11-25', '2026-11-26'] });
+  it('desmarca so a data indicada', () => {
+    const task = { ...daily, history: ['2026-11-24', '2026-11-25', '2026-11-26'] };
+    expect(toggleMark(task, '2026-11-25').history).toEqual(['2026-11-24', '2026-11-26']);
   });
 
-  it('desmarca removendo todas as copias da data', () => {
-    const task = { ...daily, done: true, history: ['2026-11-25', '2026-11-26', '2026-11-25'] };
-    expect(toggleFromHabits(task, '2026-11-25', NOW)).toEqual({
-      ...daily,
-      done: false,
-      history: ['2026-11-26'],
-    });
-  });
-
-  it('so a repeticao desligada marca direto; "Nenhum" abre a lista de datas', () => {
-    expect(marksDirectly('off')).toBe(true);
-    expect(marksDirectly('none')).toBe(false);
+  it('tarefa unica marca direto; as que repetem abrem a lista de datas', () => {
+    expect(marksDirectly('once')).toBe(true);
     expect(marksDirectly('daily')).toBe(false);
   });
 });
