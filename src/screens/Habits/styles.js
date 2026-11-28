@@ -20,7 +20,8 @@ export const ChecksOptionView = styled.View`
   flex-direction: row;
   padding: ${RFPercentage(1)}px;
 `;
-export const ChecksDataScroll = styled.ScrollView`
+// FlatList: a lista de datas de uma tarefa diaria antiga passa de mil itens.
+export const ChecksDataList = styled.FlatList`
   max-height: ${RFPercentage(50)}px;
   border: solid 2px ${THEME.COLORS.PRIMARY600};
   border-radius: 5px;

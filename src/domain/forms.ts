@@ -77,7 +77,7 @@ export function createHabit(input: HabitInput, id: string, today: IsoDate): Habi
  */
 function restartIfRepeatChanged(task: Task, previous: Task | undefined, today: IsoDate): Task {
   if (!previous || previous.repeat === task.repeat) return task;
-  return { ...task, startsOn: today };
+  return { ...task, startsOn: today, skippedUntil: null };
 }
 
 /** Edicao: troca nome, vinculos e tarefas. */
@@ -93,5 +93,13 @@ export function applyHabitEdit(habit: Habit, input: HabitInput, today: IsoDate):
 
 /** Tarefa nova do formulario: sem titulo, unica, criada hoje. */
 export function newTask(id: string, today: IsoDate): Task {
-  return { id, title: '', repeat: 'once', history: [], createdAt: today, startsOn: today };
+  return {
+    id,
+    title: '',
+    repeat: 'once',
+    history: [],
+    createdAt: today,
+    startsOn: today,
+    skippedUntil: null,
+  };
 }

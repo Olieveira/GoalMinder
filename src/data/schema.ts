@@ -94,6 +94,11 @@ export const taskSchema = z.object({
    * repeticao foi trocada pela ultima vez. Nada antes disso e cobrado.
    */
   startsOn: isoDateSchema,
+  /**
+   * Ocorrencias nao feitas ate esta data (inclusive) foram dispensadas ("pular")
+   * e nao contam como atrasadas. `null` quando nada foi pulado.
+   */
+  skippedUntil: isoDateSchema.nullable(),
 });
 export type Task = z.infer<typeof taskSchema>;
 

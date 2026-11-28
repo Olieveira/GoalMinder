@@ -86,6 +86,7 @@ describe('formulario de habito', () => {
       history: ['2026-10-01', '2026-11-01'],
       createdAt: '2026-10-01',
       startsOn: '2026-10-01',
+      skippedUntil: '2026-10-15',
     };
     const habit: Habit = {
       id: 'h',
@@ -107,7 +108,10 @@ describe('formulario de habito', () => {
         title: 'B',
         createdAt: '2026-10-01',
         goalIds: [],
-        tasks: [{ ...old, repeat: 'daily', startsOn: '2026-11-26' }, habit.tasks[1]],
+        tasks: [
+          { ...old, repeat: 'daily', startsOn: '2026-11-26', skippedUntil: null },
+          habit.tasks[1],
+        ],
       });
     });
 
@@ -150,6 +154,7 @@ describe('formulario de habito', () => {
       history: [],
       createdAt: '2026-11-26',
       startsOn: '2026-11-26',
+      skippedUntil: null,
     });
   });
 });

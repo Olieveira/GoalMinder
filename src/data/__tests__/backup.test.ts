@@ -33,6 +33,7 @@ const data: AppData = {
           history: ['2026-11-05'],
           createdAt: '2026-11-05',
           startsOn: '2026-11-05',
+          skippedUntil: null,
         },
       ],
     },

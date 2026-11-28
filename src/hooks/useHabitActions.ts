@@ -5,6 +5,7 @@ import type { IsoDate } from '../data/schema';
 import { toIsoDate } from '../domain/dates';
 import { applyHabitEdit, createHabit, type HabitInput } from '../domain/forms';
 import { toggleMark, updateTask } from '../domain/marking';
+import { skipLate } from '../domain/recurrence';
 import { useStore } from './useAppData';
 
 /** Alteracoes de habitos e marcacao de tarefas. */
@@ -40,6 +41,13 @@ export function useHabitActions() {
         store.update((data) => ({
           ...data,
           habits: updateTask(data.habits, habitId, taskId, (task) => toggleMark(task, date)),
+        })),
+
+      /** Pula as atrasadas da tarefa (deixam de aparecer na Home). */
+      skipLate: (habitId: string, taskId: string) =>
+        store.update((data) => ({
+          ...data,
+          habits: updateTask(data.habits, habitId, taskId, (task) => skipLate(task, new Date())),
         })),
     }),
     [store],

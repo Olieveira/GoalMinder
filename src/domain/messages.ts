@@ -77,6 +77,21 @@ export function backupImportConfirmation(goals: number, habits: number): Message
   };
 }
 
+/** Contador de atrasadas de uma tarefa na Home. */
+export function lateCountLabel(count: number): string {
+  return `${count} ${count === 1 ? 'atrasada' : 'atrasadas'}`;
+}
+
+/** Confirmacao antes de pular as atrasadas de uma tarefa. */
+export function skipLateConfirmation(taskTitle: string, count: number): Message {
+  const what = count === 1 ? 'a atividade atrasada' : `as ${count} atividades atrasadas`;
+  return {
+    title: 'CONFIRMAÇÃO',
+    message: `Pular ${what} de "${taskTitle}"? Elas deixam de aparecer como atrasadas, mas ainda podem ser marcadas na aba Hábitos.`,
+    type: 'warning',
+  };
+}
+
 export function failureMessage(message: string): Message {
   return { title: 'OPS!', message, type: 'warning' };
 }

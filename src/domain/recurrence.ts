@@ -37,22 +37,40 @@ export function occurrences(task: Pick<Task, 'startsOn' | 'repeat'>, now: Date):
   }
 }
 
-export type Occurrence = { date: IsoDate; done: boolean };
-
-/** Ocorrencias com a indicacao de marcadas, como a lista de datas da aba Habitos. */
-export function occurrencesWithStatus(
-  task: Pick<Task, 'startsOn' | 'repeat' | 'history'>,
-  now: Date,
-): Occurrence[] {
-  return occurrences(task, now).map((date) => ({ date, done: task.history.includes(date) }));
+/** Ocorrencia dispensada: nao feita e ate `skippedUntil` (ver `skipLate`). */
+function isSkipped(task: Pick<Task, 'skippedUntil'>, date: IsoDate): boolean {
+  return task.skippedUntil !== null && date <= task.skippedUntil;
 }
 
-/** Tarefa em dia: todas as ocorrencias ate hoje estao marcadas. */
-export function isTaskUpToDate(
-  task: Pick<Task, 'startsOn' | 'repeat' | 'history'>,
-  now: Date,
-): boolean {
-  return occurrencesWithStatus(task, now).every((item) => item.done);
+type StatusTask = Pick<Task, 'startsOn' | 'repeat' | 'history' | 'skippedUntil'>;
+
+export type Occurrence = {
+  date: IsoDate;
+  done: boolean;
+  /** Nao feita, mas dispensada com "pular". */
+  skipped: boolean;
+};
+
+/** Ocorrencias com a indicacao de marcadas e puladas (lista de datas da aba Habitos). */
+export function occurrencesWithStatus(task: StatusTask, now: Date): Occurrence[] {
+  const history = new Set(task.history);
+  return occurrences(task, now).map((date) => {
+    const done = history.has(date);
+    return { date, done, skipped: !done && isSkipped(task, date) };
+  });
+}
+
+/** Tarefa em dia: toda ocorrencia ate hoje foi feita ou pulada. */
+export function isTaskUpToDate(task: StatusTask, now: Date): boolean {
+  return occurrencesWithStatus(task, now).every((item) => item.done || item.skipped);
+}
+
+/**
+ * Pula as atrasadas: toda ocorrencia anterior a hoje que nao foi feita deixa de
+ * contar como atrasada. Elas continuam podendo ser marcadas na lista de datas.
+ */
+export function skipLate<T extends Pick<Task, 'skippedUntil'>>(task: T, now: Date): T {
+  return { ...task, skippedUntil: addDays(toIsoDate(now), -1) };
 }
 
 export type ActivityTask = {
@@ -60,8 +78,10 @@ export type ActivityTask = {
   taskIndex: number;
   title: string;
   repeat: Repeat;
-  /** Datas nao marcadas, em ordem. */
-  dates: IsoDate[];
+  /** Data mostrada: a de hoje (pendentes) ou a atrasada mais recente. */
+  date: IsoDate;
+  /** Atrasadas mais antigas que nao aparecem (so em atrasadas). */
+  olderLate: number;
 };
 
 export type ActivityGroup = {
@@ -71,30 +91,19 @@ export type ActivityGroup = {
 };
 
 export type Activities = {
-  /** Ocorrencias de dias anteriores a hoje nao marcadas. */
+  /** Uma entrada por tarefa com atrasadas (nao feitas nem puladas): a mais recente. */
   late: ActivityGroup[];
   /** Ocorrencias de hoje nao marcadas. */
   pending: ActivityGroup[];
 };
 
-function pushDate(groups: ActivityGroup[], habit: Habit, task: Task, index: number, date: IsoDate) {
+function pushTask(groups: ActivityGroup[], habit: Habit, entry: ActivityTask) {
   let group = groups[groups.length - 1];
   if (!group || group.habitId !== habit.id) {
     group = { habitId: habit.id, habitTitle: habit.title, tasks: [] };
     groups.push(group);
   }
-  let entry = group.tasks[group.tasks.length - 1];
-  if (!entry || entry.taskId !== task.id) {
-    entry = {
-      taskId: task.id,
-      taskIndex: index,
-      title: task.title,
-      repeat: task.repeat,
-      dates: [],
-    };
-    group.tasks.push(entry);
-  }
-  entry.dates.push(date);
+  group.tasks.push(entry);
 }
 
 /** Atividades atrasadas e pendentes da Home, agrupadas por habito e por tarefa. */
@@ -104,10 +113,19 @@ export function computeActivities(habits: Habit[], now: Date): Activities {
   const pending: ActivityGroup[] = [];
 
   for (const habit of habits) {
-    habit.tasks.forEach((task, index) => {
-      for (const date of occurrences(task, now)) {
-        if (task.history.includes(date)) continue;
-        pushDate(date === today ? pending : late, habit, task, index, date);
+    habit.tasks.forEach((task, taskIndex) => {
+      const base = { taskId: task.id, taskIndex, title: task.title, repeat: task.repeat };
+      const open = occurrencesWithStatus(task, now).filter((item) => !item.done && !item.skipped);
+      const lateDates = open.filter((item) => item.date < today);
+      if (lateDates.length > 0) {
+        pushTask(late, habit, {
+          ...base,
+          date: lateDates[lateDates.length - 1].date,
+          olderLate: lateDates.length - 1,
+        });
+      }
+      if (open.some((item) => item.date === today)) {
+        pushTask(pending, habit, { ...base, date: today, olderLate: 0 });
       }
     });
   }

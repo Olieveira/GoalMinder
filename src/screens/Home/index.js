@@ -60,6 +60,9 @@ import { useFocusNow } from '../../hooks/useFocusNow';
 import { useHabitActions } from '../../hooks/useHabitActions';
 import { formatDateBR } from '../../domain/dates';
 import { repeatLabel } from '../../domain/labels';
+import { lateCountLabel, skipLateConfirmation } from '../../domain/messages';
+import { useMessageModal } from '../../hooks/useMessageModal';
+import ModalMessage from '../../components/ModalMessage';
 import BackupShortcut from '../../components/BackupShortcut';
 import { useState } from 'react';
 import { LayoutAnimation } from 'react-native';
@@ -69,7 +72,10 @@ export default function Home() {
   const now = useFocusNow();
   // atividades atrasadas e pendentes, agrupadas por habito e tarefa
   const { late: checksLate, pending: checksToday } = useActivities(now);
-  const { toggleMark } = useHabitActions();
+  const { toggleMark, skipLate } = useHabitActions();
+  // confirmação de pular atrasadas
+  const modal = useMessageModal();
+  const { hide: hideModal } = modal;
   const [showing, setShowing] = useState();
   // states para controlar a expansão dos componentes
   const [latesShowing, setLatesShowing] = useState([-1, -1]);
@@ -81,13 +87,14 @@ export default function Home() {
   // restaura os states quando é desfocada
   useEffect(() => {
     const reset = navigation.addListener('blur', () => {
+      hideModal();
       setShowing(undefined);
       setLatesShowing([-1, -1]);
       setPendingShowing([-1, -1]);
     });
 
     return reset;
-  }, [navigation]);
+  }, [navigation, hideModal]);
 
   /**
    * Define a visibilidade do hábito || check específico.
@@ -136,6 +143,65 @@ export default function Home() {
     if (frame == 'today') {
       showing == 'today' ? setShowing(undefined) : setShowing('today');
     }
+  }
+
+  /**
+   * Pede confirmação e pula as atividades atrasadas da tarefa.
+   *
+   * @param {object} group Grupo do hábito (habitId).
+   * @param {object} checks Tarefa atrasada (taskId, title, olderLate).
+   */
+  function confirmSkip(group, checks) {
+    const { title, message, type } = skipLateConfirmation(checks.title, checks.olderLate + 1);
+    modal.show(
+      { title, message, type },
+      { yes: () => skipLate(group.habitId, checks.taskId), closeOnEnd: true },
+    );
+  }
+
+  /**
+   * Linha da data da tarefa (marcar) e, nas atrasadas, o contador e o botão de pular.
+   *
+   * @param {object} group Grupo do hábito.
+   * @param {object} checks Tarefa (date, olderLate).
+   * @param {boolean} isLate Se é a lista de atrasadas.
+   */
+  function renderOccurrence(group, checks, isLate) {
+    return (
+      <>
+        <GroupCheckParentView style={{ backgroundColor: THEME.COLORS.PRIMARY700 }}>
+          <GroupCheckHorizontalView>
+            <GroupCheckDataInfo>
+              <MaterialIcons name="calendar-today" size={RFPercentage(2.3)} />
+              <InfoCheckBody>{formatDateBR(checks.date)}</InfoCheckBody>
+            </GroupCheckDataInfo>
+
+            <TouchableDefault
+              onPress={() => {
+                toggleMark(group.habitId, checks.taskId, checks.date);
+              }}
+            >
+              <MaterialIcons name="crop-square" size={RFPercentage(3)} />
+            </TouchableDefault>
+          </GroupCheckHorizontalView>
+        </GroupCheckParentView>
+
+        {isLate && (
+          <GroupCheckParentView>
+            <GroupCheckHorizontalView>
+              <InfoCheckBody>{lateCountLabel(checks.olderLate + 1)}</InfoCheckBody>
+              <TouchableDefault
+                style={{ flexDirection: 'row', alignItems: 'center' }}
+                onPress={() => confirmSkip(group, checks)}
+              >
+                <MaterialIcons name="skip-next" size={RFPercentage(3)} />
+                <InfoCheckBody>PULAR</InfoCheckBody>
+              </TouchableDefault>
+            </GroupCheckHorizontalView>
+          </GroupCheckParentView>
+        )}
+      </>
+    );
   }
 
   /** Realiza a navegação entre telas
@@ -321,36 +387,7 @@ export default function Home() {
                                       <HeaderTableText>FEITO</HeaderTableText>
                                     </HeaderTable>
 
-                                    {checks.dates.map((date, j) => (
-                                      <GroupCheckParentView
-                                        key={j}
-                                        style={{
-                                          backgroundColor:
-                                            j % 2 == 0 ? THEME.COLORS.PRIMARY700 : null,
-                                        }}
-                                      >
-                                        <GroupCheckHorizontalView>
-                                          <GroupCheckDataInfo>
-                                            <MaterialIcons
-                                              name="calendar-today"
-                                              size={RFPercentage(2.3)}
-                                            />
-                                            <InfoCheckBody>{formatDateBR(date)}</InfoCheckBody>
-                                          </GroupCheckDataInfo>
-
-                                          <TouchableDefault
-                                            onPress={() => {
-                                              toggleMark(item.habitId, checks.taskId, date);
-                                            }}
-                                          >
-                                            <MaterialIcons
-                                              name="crop-square"
-                                              size={RFPercentage(3)}
-                                            />
-                                          </TouchableDefault>
-                                        </GroupCheckHorizontalView>
-                                      </GroupCheckParentView>
-                                    ))}
+                                    {renderOccurrence(item, checks, true)}
                                   </GroupCheckBody>
                                 )}
 
@@ -454,36 +491,7 @@ export default function Home() {
                                       <HeaderTableText>FEITO</HeaderTableText>
                                     </HeaderTable>
 
-                                    {checks.dates.map((date, j) => (
-                                      <GroupCheckParentView
-                                        key={j}
-                                        style={{
-                                          backgroundColor:
-                                            j % 2 == 0 ? THEME.COLORS.PRIMARY700 : null,
-                                        }}
-                                      >
-                                        <GroupCheckHorizontalView>
-                                          <GroupCheckDataInfo>
-                                            <MaterialIcons
-                                              name="calendar-today"
-                                              size={RFPercentage(2.3)}
-                                            />
-                                            <InfoCheckBody>{formatDateBR(date)}</InfoCheckBody>
-                                          </GroupCheckDataInfo>
-
-                                          <TouchableDefault
-                                            onPress={() => {
-                                              toggleMark(item.habitId, checks.taskId, date);
-                                            }}
-                                          >
-                                            <MaterialIcons
-                                              name="crop-square"
-                                              size={RFPercentage(3)}
-                                            />
-                                          </TouchableDefault>
-                                        </GroupCheckHorizontalView>
-                                      </GroupCheckParentView>
-                                    ))}
+                                    {renderOccurrence(item, checks, false)}
                                   </GroupCheckBody>
                                 )}
 
@@ -524,6 +532,17 @@ export default function Home() {
       ) : null}
 
       <BackupShortcut />
+
+      {modal.current && (
+        <ModalMessage
+          hide={modal.hide}
+          yes={modal.current.yes}
+          title={modal.current.title}
+          message={modal.current.message}
+          type={modal.current.type}
+          closeOnEnd={modal.current.closeOnEnd}
+        />
+      )}
 
       <MainImage
         animation={'fadeInUpBig'}

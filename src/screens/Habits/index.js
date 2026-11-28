@@ -19,7 +19,7 @@ import {
   ChecksDataHeader,
   ChecksDataTitle,
   ChecksDataBody,
-  ChecksDataScroll,
+  ChecksDataList,
   ChecksOptionView,
   ChecksDataOption,
   CheckName,
@@ -412,28 +412,30 @@ export default function Habits() {
             </ChecksDataHeader>
             <ChecksDataBody>
               <CheckName>{checkDataOptions.title}</CheckName>
-              <ChecksDataScroll>
-                {checkDataOptions.items.map((item, i) => (
+              <ChecksDataList
+                data={checkDataOptions.items}
+                keyExtractor={(item) => item.date}
+                initialNumToRender={20}
+                renderItem={({ item, index: i }) => (
                   <ChecksOptionView
-                    key={i}
-                    style={{ backgroundColor: i % 2 == 0 ? THEME.COLORS.PRIMARY600 : null }}
+                    style={{ backgroundColor: i % 2 === 0 ? THEME.COLORS.PRIMARY600 : null }}
                   >
                     <ChecksDataOption
-                      style={{ color: i % 2 == 0 ? THEME.COLORS.PRIMARY900 : THEME.COLORS.TEXT }}
+                      style={{ color: i % 2 === 0 ? THEME.COLORS.PRIMARY900 : THEME.COLORS.TEXT }}
                     >
-                      {i + 1 + ' - ' + formatDateBR(item.date)}
+                      {i + 1 + ' - ' + formatDateBR(item.date) + (item.skipped ? ' (pulada)' : '')}
                     </ChecksDataOption>
                     <Feather
                       onPress={() =>
                         habitActions.toggleMark(checkDialog.habitId, checkDialog.taskId, item.date)
                       }
-                      name={item.done ? 'x-square' : 'square'}
+                      name={item.done ? 'x-square' : item.skipped ? 'skip-forward' : 'square'}
                       size={RFPercentage(2.6)}
                       color={item.done ? THEME.COLORS.TEXT : THEME.COLORS.ALERT900}
                     />
                   </ChecksOptionView>
-                ))}
-              </ChecksDataScroll>
+                )}
+              />
             </ChecksDataBody>
           </ChecksDataContainer>
         </AlphaBg>

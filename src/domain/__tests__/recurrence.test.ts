@@ -4,6 +4,7 @@ import {
   isTaskUpToDate,
   occurrences,
   occurrencesWithStatus,
+  skipLate,
 } from '../recurrence';
 
 /** Sem `startsOn` explicito, a grade comeca na data de criacao. */
@@ -11,6 +12,7 @@ function task(overrides: Partial<Task>): Task {
   const createdAt = overrides.createdAt ?? '2026-11-20';
   return {
     startsOn: createdAt,
+    skippedUntil: null,
     id: 't',
     title: 'Tarefa',
     repeat: 'daily',
@@ -82,9 +84,9 @@ describe('occurrencesWithStatus', () => {
   it('marca as datas presentes no historico', () => {
     const t = task({ createdAt: '2026-11-24', history: ['2026-11-25'] });
     expect(occurrencesWithStatus(t, NOW)).toEqual([
-      { date: '2026-11-24', done: false },
-      { date: '2026-11-25', done: true },
-      { date: '2026-11-26', done: false },
+      { date: '2026-11-24', done: false, skipped: false },
+      { date: '2026-11-25', done: true, skipped: false },
+      { date: '2026-11-26', done: false, skipped: false },
     ]);
   });
 });
@@ -101,6 +103,20 @@ describe('isTaskUpToDate', () => {
     const t = task({ createdAt: '2026-11-25', history: ['2026-11-25'] });
     expect(isTaskUpToDate(t, NOW)).toBe(false);
     expect(isTaskUpToDate({ ...t, history: ['2026-11-25', '2026-11-26'] }, NOW)).toBe(true);
+  });
+
+  it('ocorrencias puladas contam como em dia, mas nao como feitas', () => {
+    const t = task({
+      createdAt: '2026-11-24',
+      history: ['2026-11-26'],
+      skippedUntil: '2026-11-25',
+    });
+    expect(isTaskUpToDate(t, NOW)).toBe(true);
+    expect(occurrencesWithStatus(t, NOW)).toEqual([
+      { date: '2026-11-24', done: false, skipped: true },
+      { date: '2026-11-25', done: false, skipped: true },
+      { date: '2026-11-26', done: true, skipped: false },
+    ]);
   });
 
   it('nao depende de flag gravada: so do historico', () => {
@@ -140,14 +156,21 @@ describe('computeActivities', () => {
     },
   ];
 
-  it('separa atrasadas e de hoje, agrupando por habito e tarefa', () => {
+  it('separa atrasadas e de hoje, agrupando por habito e tarefa (atrasada so a mais recente)', () => {
     expect(computeActivities(habits, NOW)).toEqual({
       late: [
         {
           habitId: 'h1',
           habitTitle: 'Leitura',
           tasks: [
-            { taskId: 'h1:0', taskIndex: 0, title: 'Ler', repeat: 'daily', dates: ['2026-11-24'] },
+            {
+              taskId: 'h1:0',
+              taskIndex: 0,
+              title: 'Ler',
+              repeat: 'daily',
+              date: '2026-11-24',
+              olderLate: 0,
+            },
           ],
         },
         {
@@ -159,7 +182,8 @@ describe('computeActivities', () => {
               taskIndex: 0,
               title: 'Beber',
               repeat: 'weekly',
-              dates: ['2026-11-12', '2026-11-19'],
+              date: '2026-11-19',
+              olderLate: 1,
             },
           ],
         },
@@ -169,13 +193,21 @@ describe('computeActivities', () => {
           habitId: 'h1',
           habitTitle: 'Leitura',
           tasks: [
-            { taskId: 'h1:0', taskIndex: 0, title: 'Ler', repeat: 'daily', dates: ['2026-11-26'] },
+            {
+              taskId: 'h1:0',
+              taskIndex: 0,
+              title: 'Ler',
+              repeat: 'daily',
+              date: '2026-11-26',
+              olderLate: 0,
+            },
             {
               taskId: 'h1:1',
               taskIndex: 1,
               title: 'Comprar',
               repeat: 'once',
-              dates: ['2026-11-26'],
+              date: '2026-11-26',
+              olderLate: 0,
             },
           ],
         },
@@ -188,12 +220,42 @@ describe('computeActivities', () => {
               taskIndex: 0,
               title: 'Beber',
               repeat: 'weekly',
-              dates: ['2026-11-26'],
+              date: '2026-11-26',
+              olderLate: 0,
             },
           ],
         },
       ],
     });
+  });
+
+  it('tarefa abandonada aparece uma vez, com a atrasada mais recente e o contador', () => {
+    const abandoned: Habit[] = [
+      {
+        ...habits[1],
+        tasks: [task({ id: 'a', createdAt: '2023-05-11', history: ['2024-01-01'] })],
+      },
+    ];
+    const { late, pending } = computeActivities(abandoned, NOW);
+    expect(late[0].tasks).toHaveLength(1);
+    expect(late[0].tasks[0]).toMatchObject({ date: '2026-11-25', olderLate: 1293 });
+    expect(pending[0].tasks[0].date).toBe('2026-11-26');
+  });
+
+  it('pular tira as atrasadas da Home, mas nao a de hoje', () => {
+    const t = task({ id: 'a', createdAt: '2026-11-01' });
+    const skipped = skipLate(t, NOW);
+    expect(skipped.skippedUntil).toBe('2026-11-25');
+    const { late, pending } = computeActivities([{ ...habits[1], tasks: [skipped] }], NOW);
+    expect(late).toEqual([]);
+    expect(pending[0].tasks[0].date).toBe('2026-11-26');
+
+    // no dia seguinte, so a de hoje (27) fica pendente; a de 26 nao feita vira atrasada
+    const tomorrow = computeActivities(
+      [{ ...habits[1], tasks: [skipped] }],
+      new Date(2026, 10, 27),
+    );
+    expect(tomorrow.late[0].tasks[0]).toMatchObject({ date: '2026-11-26', olderLate: 0 });
   });
 
   it('nao mostra tarefa criada no futuro', () => {

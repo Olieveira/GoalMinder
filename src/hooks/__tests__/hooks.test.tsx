@@ -100,7 +100,10 @@ describe('store e hooks de leitura', () => {
       },
       { wrapper },
     );
-    expect(result.current.activities.late[0].tasks[0].dates).toEqual(['2026-11-25']);
+    expect(result.current.activities.late[0].tasks[0]).toMatchObject({
+      date: '2026-11-25',
+      olderLate: 0,
+    });
     expect(result.current.activities.pending[0].tasks.map((t) => t.title)).toEqual([
       'Alongar',
       'Tenis',
@@ -108,8 +111,8 @@ describe('store e hooks de leitura', () => {
     expect(result.current.occurrences).toEqual({
       title: 'Alongar',
       items: [
-        { date: '2026-11-25', done: false },
-        { date: '2026-11-26', done: false },
+        { date: '2026-11-25', done: false, skipped: false },
+        { date: '2026-11-26', done: false, skipped: false },
       ],
     });
     expect(result.current.linked.map((g) => g.id)).toEqual(['g1']);
@@ -133,6 +136,22 @@ describe('acoes de habito', () => {
     await act(() => result.current.actions.toggleMark('h1', 'h1:0', '2026-11-25'));
     expect(result.current.habits[0].tasks[0].history).toEqual(['2026-11-26']);
     expect((await stored()).habits[0].tasks[0].history).toEqual(['2026-11-26']);
+  });
+});
+
+describe('pular atrasadas', () => {
+  it('grava skippedUntil e tira a tarefa das atrasadas', async () => {
+    const { wrapper } = await setup();
+    const { result } = await renderHook(
+      () => ({ actions: useHabitActions(), activities: useActivities(NOW) }),
+      { wrapper },
+    );
+    expect(result.current.activities.late).toHaveLength(1);
+
+    await act(() => result.current.actions.skipLate('h1', 'h1:0'));
+
+    expect(result.current.activities.late).toEqual([]);
+    expect((await stored()).habits[0].tasks[0].skippedUntil).toBe('2026-11-25');
   });
 });
 
@@ -244,6 +263,7 @@ describe('formulario de habito', () => {
           history: [],
           createdAt: '2026-11-26',
           startsOn: '2026-11-26',
+          skippedUntil: null,
         },
       ],
     });

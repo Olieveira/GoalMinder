@@ -69,6 +69,7 @@ const validV2: StoredData = {
       repeat: 'once' as const,
       history: ['2026-11-05'],
       startsOn: task.createdAt,
+      skippedUntil: null,
     })),
   })),
 };

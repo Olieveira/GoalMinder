@@ -270,7 +270,13 @@ function upgradeTask(task: TaskV1, today: IsoDate): Task {
     task.repeat === 'monthly'
       ? convertMonthlyHistory(task.createdAt, task.history, today)
       : toDateSet(task.history);
-  return { ...rest, repeat: upgradeRepeat(task.repeat), history, startsOn: task.createdAt };
+  return {
+    ...rest,
+    repeat: upgradeRepeat(task.repeat),
+    history,
+    startsOn: task.createdAt,
+    skippedUntil: null,
+  };
 }
 
 /**
@@ -283,6 +289,7 @@ function upgradeTask(task: TaskV1, today: IsoDate): Task {
  * - Mensal passa a ser mes civil, com o historico convertido para a nova grade
  *   (ver `convertMonthlyHistory`).
  * - `startsOn` (inicio da grade) comeca igual a data de criacao.
+ * - `skippedUntil` (atrasadas dispensadas) comeca vazio.
  */
 export function upgradeV1ToV2(data: StoredDataV1, today: IsoDate): StoredData {
   return storedDataSchema.parse({
