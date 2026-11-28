@@ -56,6 +56,8 @@ import { MaterialIcons } from '@expo/vector-icons';
 import bg from '../../assets/background.png';
 import { RFPercentage } from 'react-native-responsive-fontsize';
 import { useActivities } from '../../hooks/useActivities';
+import { useHabits } from '../../hooks/useAppData';
+import { homeShowsWelcome } from '../../domain/recurrence';
 import { useFocusNow } from '../../hooks/useFocusNow';
 import { useHabitActions } from '../../hooks/useHabitActions';
 import { formatDateBR } from '../../domain/dates';
@@ -72,6 +74,8 @@ export default function Home() {
   const now = useFocusNow();
   // atividades atrasadas e pendentes, agrupadas por habito e tarefa
   const { late: checksLate, pending: checksToday } = useActivities(now);
+  // boas-vindas só sem nenhum hábito; com hábitos mostra as atividades (mesmo vazias)
+  const showWelcome = homeShowsWelcome(useHabits());
   const { toggleMark, skipLate } = useHabitActions();
   // confirmação de pular atrasadas
   const modal = useMessageModal();
@@ -215,7 +219,7 @@ export default function Home() {
 
   return (
     <MainContainer>
-      {checksToday.length < 1 && checksLate.length < 1 ? (
+      {showWelcome ? (
         <StartView>
           <StatusBar animated backgroundColor={THEME.COLORS.BACKGROUND} barStyle={'dark-content'} />
 
@@ -306,7 +310,7 @@ export default function Home() {
         </StartView>
       ) : null}
 
-      {checksToday.length > 0 || checksLate.length > 0 ? (
+      {!showWelcome ? (
         <ChecksBg>
           <DatesHeader>
             <IconAnimationLoop

@@ -1,6 +1,7 @@
 import type { Habit, Task } from '../../data/schema';
 import {
   computeActivities,
+  homeShowsWelcome,
   isTaskUpToDate,
   occurrences,
   occurrencesWithStatus,
@@ -263,6 +264,13 @@ describe('computeActivities', () => {
       { ...habits[1], tasks: [task({ id: 'f', repeat: 'once', createdAt: '2026-12-01' })] },
     ];
     expect(computeActivities(future, NOW)).toEqual({ late: [], pending: [] });
+  });
+
+  it('Home: boas-vindas so sem habitos; com habitos em dia mostra as atividades', () => {
+    expect(homeShowsWelcome([])).toBe(true);
+    const upToDate = [habits[1]];
+    expect(computeActivities(upToDate, NOW)).toEqual({ late: [], pending: [] });
+    expect(homeShowsWelcome(upToDate)).toBe(false);
   });
 
   it('sem nada pendente devolve listas vazias', () => {

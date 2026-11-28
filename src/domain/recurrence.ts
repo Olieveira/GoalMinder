@@ -131,3 +131,11 @@ export function computeActivities(habits: Habit[], now: Date): Activities {
   }
   return { late, pending };
 }
+
+/**
+ * A Home mostra as boas-vindas so quando nao ha nenhum habito. Com habitos, mas
+ * nada atrasado nem pendente, ela mostra as atividades vazias ("Parabens!").
+ */
+export function homeShowsWelcome(habits: Habit[]): boolean {
+  return habits.length === 0;
+}
