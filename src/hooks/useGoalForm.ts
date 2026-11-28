@@ -22,8 +22,10 @@ export function useGoalForm(id?: string) {
   const [title, setTitle] = useState(initial?.title ?? '');
   const [deadline, setDeadline] = useState(initial?.deadline ?? '');
   const [indicators, setIndicators] = useState<(string | undefined)[]>(initial?.indicators ?? []);
-  // Na edicao aparecem tantos campos quanto indicadores gravados (zero, se nao houver).
-  const [indicatorCount, setIndicatorCount] = useState(initial ? initial.indicators.length : 1);
+  // Um campo por indicador gravado, e pelo menos um (como no cadastro).
+  const [indicatorCount, setIndicatorCount] = useState(
+    Math.max(1, initial?.indicators.length ?? 0),
+  );
 
   function setIndicator(index: number, value: string) {
     setIndicators((previous) => {

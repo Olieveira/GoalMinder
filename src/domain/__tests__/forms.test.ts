@@ -44,27 +44,30 @@ describe('formulario de meta', () => {
     expect(applyGoalEdit(goal, input)).toMatchObject({ title: 'Correr', deadline: '1 ano' });
   });
 
-  it('cadastro descarta indicador nunca preenchido e mantem o apagado ("")', () => {
-    const indicators = [, 'Treino', '', undefined] as (string | undefined)[];
+  it('cadastro e edicao descartam do mesmo jeito os indicadores vazios', () => {
+    const indicators = [, 'Treino', '', undefined, '   ', ' Dieta '] as (string | undefined)[];
     const goal = createGoal({ title: 'A', deadline: '1 ano', indicators }, 'id1', '2026-11-05');
     expect(goal).toEqual({
       id: 'id1',
       title: 'A',
       deadline: '1 ano',
-      indicators: ['Treino', ''],
+      indicators: ['Treino', 'Dieta'],
       createdAt: '2026-11-05',
     });
+    expect(
+      applyGoalEdit({ ...goal, indicators: ['x'] }, { title: 'A', deadline: '1 ano', indicators }),
+    ).toEqual(goal);
   });
 
-  it('edicao descarta tambem os indicadores vazios e mantem id e data', () => {
+  it('edicao mantem id e data de criacao', () => {
     const goal: Goal = {
       id: 'g',
       title: 'A',
       deadline: 'x',
-      indicators: ['', 'a'],
+      indicators: ['a'],
       createdAt: '2026-01-02',
     };
-    expect(applyGoalEdit(goal, { title: 'B', deadline: 'y', indicators: ['', 'a', 'b'] })).toEqual({
+    expect(applyGoalEdit(goal, { title: 'B', deadline: 'y', indicators: ['a', 'b'] })).toEqual({
       id: 'g',
       title: 'B',
       deadline: 'y',

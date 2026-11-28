@@ -21,29 +21,32 @@ export function isGoalInputValid(input: GoalInput): boolean {
   return !isBlank(input.title) && !isBlank(input.deadline);
 }
 
-function definedIndicators(indicators: (string | undefined)[]): string[] {
-  // `filter` pula posicoes vazias de arrays esparsos, como o codigo antigo.
-  return indicators.filter((item): item is string => item !== undefined);
+/**
+ * Indicadores gravados: sem os vazios (nunca preenchidos, apagados ou so com
+ * espacos) e sem espacos nas pontas. Igual no cadastro e na edicao.
+ */
+export function cleanIndicators(indicators: (string | undefined)[]): string[] {
+  return Array.from(indicators, (item) => (item ?? '').trim()).filter((item) => item !== '');
 }
 
-/** Cadastro: descarta so indicador nunca preenchido; indicador apagado ("") fica. */
+/** Cadastro. */
 export function createGoal(input: GoalInput, id: string, today: IsoDate): Goal {
   return {
     id,
     title: input.title.trim(),
     deadline: input.deadline.trim(),
-    indicators: definedIndicators(input.indicators),
+    indicators: cleanIndicators(input.indicators),
     createdAt: today,
   };
 }
 
-/** Edicao: descarta tambem os indicadores vazios. Mantem id e data de criacao. */
+/** Edicao: mantem id e data de criacao. */
 export function applyGoalEdit(goal: Goal, input: GoalInput): Goal {
   return {
     ...goal,
     title: input.title.trim(),
     deadline: input.deadline.trim(),
-    indicators: definedIndicators(input.indicators).filter((item) => item !== ''),
+    indicators: cleanIndicators(input.indicators),
   };
 }
 

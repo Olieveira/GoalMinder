@@ -1,4 +1,5 @@
 import { addMonths, daysBetween, parseLegacyDate, toIsoDate } from '../domain/dates';
+import { cleanIndicators } from '../domain/forms';
 import {
   CURRENT_SCHEMA_VERSION,
   storedDataSchema,
@@ -290,11 +291,13 @@ function upgradeTask(task: TaskV1, today: IsoDate): Task {
  *   (ver `convertMonthlyHistory`).
  * - `startsOn` (inicio da grade) comeca igual a data de criacao.
  * - `skippedUntil` (atrasadas dispensadas) comeca vazio.
+ * - Indicadores vazios saem das metas.
  */
 export function upgradeV1ToV2(data: StoredDataV1, today: IsoDate): StoredData {
   return storedDataSchema.parse({
     ...data,
     schemaVersion: 2,
+    goals: data.goals.map((goal) => ({ ...goal, indicators: cleanIndicators(goal.indicators) })),
     habits: data.habits.map((habit) => ({
       ...habit,
       tasks: habit.tasks.map((task) => upgradeTask(task, today)),

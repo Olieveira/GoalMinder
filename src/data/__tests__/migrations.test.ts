@@ -276,11 +276,19 @@ describe('upgradeV1ToV2', () => {
     expect(v2.habits[0].tasks[0].history).toEqual(['2026-01-31', '2026-03-02']);
   });
 
+  it('tira os indicadores vazios das metas', () => {
+    const before = v1();
+    expect(before.goals[0].indicators).toEqual(['Treino Diário', '']);
+    expect(upgradeV1ToV2(before, TODAY).goals[0].indicators).toEqual(['Treino Diário']);
+  });
+
   it('mantem metas, vinculos, ids e metadados', () => {
     const before = v1();
     const v2 = upgradeV1ToV2(before, TODAY);
     expect(v2.meta).toEqual(before.meta);
-    expect(v2.goals).toEqual(before.goals);
+    expect(v2.goals.map((g) => [g.id, g.title, g.deadline, g.createdAt])).toEqual(
+      before.goals.map((g) => [g.id, g.title, g.deadline, g.createdAt]),
+    );
     expect(v2.habits[0]).toMatchObject({ id: 'h1', title: 'Leitura', goalIds: ['g2'] });
     expect(v2.habits[0].tasks.map((t) => t.id)).toEqual(before.habits[0].tasks.map((t) => t.id));
   });

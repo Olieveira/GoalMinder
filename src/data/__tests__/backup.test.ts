@@ -15,7 +15,7 @@ const data: AppData = {
       id: 'g1',
       title: 'Perder 10kg',
       deadline: '1 ano',
-      indicators: ['Treino', ''],
+      indicators: ['Treino'],
       createdAt: '2026-11-05',
     },
   ],
@@ -76,7 +76,7 @@ describe('backup', () => {
       kind: 'goalminder-backup',
       schemaVersion: 1,
       exportedAt: NOW.toISOString(),
-      goals: data.goals,
+      goals: [{ ...data.goals[0], indicators: ['Treino', ''] }],
       habits: [
         {
           ...data.habits[0],

@@ -188,6 +188,18 @@ describe('formulario de meta', () => {
     });
   });
 
+  it('edicao de meta sem indicadores mostra um campo, como no cadastro', async () => {
+    const { store, wrapper } = await setup();
+    await act(() =>
+      store.update((data) => ({
+        ...data,
+        goals: [{ ...data.goals[0], indicators: [] }],
+      })),
+    );
+    const { result } = await renderHook(() => useGoalForm('g1'), { wrapper });
+    expect(result.current.indicatorCount).toBe(1);
+  });
+
   it('edita a partir dos valores gravados e exclui desvinculando os habitos', async () => {
     const { wrapper } = await setup();
     const { result } = await renderHook(
