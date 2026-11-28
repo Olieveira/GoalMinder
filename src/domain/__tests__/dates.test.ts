@@ -2,7 +2,6 @@ import {
   addDays,
   addMonths,
   daysBetween,
-  formatCreatedAtLegacy,
   formatDateBR,
   isoToLocalDate,
   parseLegacyDate,
@@ -52,12 +51,9 @@ describe('datas', () => {
     expect(addMonths('2026-05-10', 0)).toBe('2026-05-10');
   });
 
-  it('formata datas das atividades com zero a esquerda', () => {
+  it('formata datas (atividades e criacao) com zero a esquerda no dia e no mes', () => {
     expect(formatDateBR('2026-01-05')).toBe('05/01/2026');
-  });
-
-  it('formata a data de criacao como o app antigo: dia sem zero a esquerda', () => {
-    expect(formatCreatedAtLegacy('2026-11-05')).toBe('5/11/2026');
-    expect(formatCreatedAtLegacy('2026-01-15')).toBe('15/01/2026');
+    expect(formatDateBR('2026-11-05')).toBe('05/11/2026');
+    expect(formatDateBR('2026-01-15')).toBe('15/01/2026');
   });
 });

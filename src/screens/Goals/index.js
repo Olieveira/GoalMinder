@@ -25,7 +25,7 @@ import cloudsBg from '../../assets/cloudsBg.png';
 import CircleAdd from '../../components/Buttons/CircleAdd';
 import { useNavigation, useRouter } from 'expo-router';
 import { useGoals } from '../../hooks/useAppData';
-import { formatCreatedAtLegacy } from '../../domain/dates';
+import { formatDateBR } from '../../domain/dates';
 import { useGoalActions } from '../../hooks/useGoalActions';
 import { useFlashMessage, useMessageModal } from '../../hooks/useMessageModal';
 import { Feather } from '@expo/vector-icons';
@@ -160,7 +160,7 @@ export default function Goals() {
                       size={RFPercentage(3.5)}
                       color={THEME.COLORS.BACKGROUND}
                     />
-                    <DataText>{formatCreatedAtLegacy(item.createdAt)}</DataText>
+                    <DataText>{formatDateBR(item.createdAt)}</DataText>
                   </GoalView>
                   <GoalView>
                     <Feather

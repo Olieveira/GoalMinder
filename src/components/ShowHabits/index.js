@@ -20,7 +20,7 @@ import THEME from '../../theme';
 import { useEffect, useState } from 'react';
 import { LayoutAnimation } from 'react-native';
 import { useLinkedGoals } from '../../hooks/useActivities';
-import { formatCreatedAtLegacy } from '../../domain/dates';
+import { formatDateBR } from '../../domain/dates';
 import { hasRepeat, repeatLabel } from '../../domain/labels';
 import { isTaskUpToDate } from '../../domain/recurrence';
 import { RFPercentage } from 'react-native-responsive-fontsize';
@@ -156,7 +156,7 @@ export default function ShowHabits({ item, handleEdit, handleDelete, handleChang
                       </SimpleView>
                       <SimpleView>
                         <Feather name="calendar" size={20} color={THEME.COLORS.ALERT900} />
-                        <FrameLabel>{formatCreatedAtLegacy(item.createdAt)}</FrameLabel>
+                        <FrameLabel>{formatDateBR(item.createdAt)}</FrameLabel>
                       </SimpleView>
                     </SimpleHorizontalView>
                   </MultiplyItensView>

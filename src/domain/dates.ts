@@ -87,18 +87,8 @@ export function isoToLocalDate(date: IsoDate): Date {
   return new Date(year, month - 1, day);
 }
 
-/** "dd/mm/aaaa", como as telas mostram as datas das atividades. */
+/** "dd/mm/aaaa", como as telas mostram as datas. */
 export function formatDateBR(date: IsoDate): string {
   const [year, month, day] = splitIso(date);
   return `${pad2(day)}/${pad2(month)}/${year}`;
-}
-
-/**
- * "d/mm/aaaa", sem zero a esquerda no dia: e como o app antigo gravava (e
- * mostrava) a data de criacao de metas e habitos. Mantido ate a etapa de
- * correcoes para nao mudar o que aparece na tela.
- */
-export function formatCreatedAtLegacy(date: IsoDate): string {
-  const [year, month, day] = splitIso(date);
-  return `${day}/${pad2(month)}/${year}`;
 }
