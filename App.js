@@ -3,7 +3,7 @@ import {
   useFonts,
   Roboto_400Regular,
   Roboto_500Medium,
-  Roboto_700Bold
+  Roboto_700Bold,
 } from '@expo-google-fonts/roboto';
 
 import * as SplashScreen from 'expo-splash-screen';
@@ -14,7 +14,6 @@ import { Routes } from './src/routes';
 SplashScreen.preventAutoHideAsync(); //tela de carregamento
 
 export default function App() {
-
   const [fontsLoaded] = useFonts({
     Roboto_400Regular,
     Roboto_500Medium,

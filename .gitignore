@@ -1,14 +1,44 @@
+# dependencias
 node_modules/
+
+# Expo
 .expo/
 dist/
-npm-debug.*
+web-build/
+expo-env.d.ts
+
+# nativo
+.kotlin/
+*.orig.*
 *.jks
 *.p8
 *.p12
 *.key
 *.mobileprovision
-*.orig.*
-web-build/
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+
+# Yarn (o projeto usa npm)
+.yarn/
+.yarnrc.yml
+yarn.lock
+yarn-debug.*
+yarn-error.*
 
 # macOS
 .DS_Store
+*.pem
+
+# variaveis de ambiente locais
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+# pastas nativas geradas
+/ios
+/android
